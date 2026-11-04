@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Himitsu — Designsystem &amp; Mockups</title>
+<style>
+/* =========================================================================
+   0 · DOKUMENT-CHROME  (nicht Teil der NC-App — nur die Präsentationshülle)
+   ========================================================================= */
+:root{
+  --doc-bg:#eceef1; --doc-panel:#f6f7f9; --doc-fg:#1d2733; --doc-muted:#5a6472;
+  --doc-border:#d9dde3; --doc-accent:#0069a8; --doc-code:#e7ebf0;
+  /* ---- Nextcloud-Token-Layer (LIGHT) — Grundlage aller Mockups ---------- */
+  --color-main-background:#ffffff;
+  --color-main-text:#1c1c1c;
+  --color-text-maxcontrast:#666a70;      /* muted; auf Weiß 5.0:1 ✓ */
+  --color-background-hover:#f1f2f4;
+  --color-background-dark:#ededf0;        /* zarte Fläche */
+  --color-background-darker:#dcdfe4;
+  --color-border:#e2e4e8;
+  --color-border-dark:#cfd3da;
+  --color-primary:#0069a8;                /* Marken-Akzent, AA-tauglich für Text */
+  --color-primary-element:#0069a8;        /* Füll-Primär; Weiß darauf 5.3:1 ✓ */
+  --color-primary-element-hover:#005688;
+  --color-primary-element-text:#ffffff;
+  --color-primary-element-light:#e0eef7;  /* Primär-Tint-Fläche */
+  /* Semantische Rollen: je -text (AA auf Fläche) + -bg (zarter Grund) + -line */
+  --ok-text:#1f7a34;  --ok-bg:#e6f4ea;  --ok-line:#8ecf9c;   --ok-solid:#2e8b40;
+  --warn-text:#8a5a00;--warn-bg:#fdf2dd;--warn-line:#e2b768;  --warn-solid:#c07d0a;
+  --bad-text:#b52a20; --bad-bg:#fbe9e7; --bad-line:#e39b93;   --bad-solid:#c8352b;
+  --info-text:#0069a8;--info-bg:#e6f1f9;--info-line:#9cc6e6;
+  --radius:8px; --radius-lg:12px; --radius-pill:999px;
+  --shadow:0 2px 8px rgba(30,40,60,.10), 0 1px 2px rgba(30,40,60,.08);
+  --shadow-lg:0 12px 40px rgba(20,30,50,.22);
+  --font: -apple-system,"Segoe UI",Roboto,Oxygen,Cantarell,"Noto Sans",Ubuntu,"Helvetica Neue",Arial,sans-serif;
+  --mono: ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+  /* Typo-Skala (klein & knapp, wie im Brief gefordert) */
+  --fs-page:21px; --fs-h2:17px; --fs-h3:15px; --fs-body:14px; --fs-sm:13px; --fs-chip:12px;
+}
+[data-theme="dark"]{
+  --doc-bg:#0c0d0f; --doc-panel:#141618; --doc-fg:#e7eaee; --doc-muted:#9aa2ae;
+  --doc-border:#26292e; --doc-accent:#5cb4ec; --doc-code:#1b1e22;
+  --color-main-background:#181818;
+  --color-main-text:#e9e9ea;
+  --color-text-maxcontrast:#9ca0a6;       /* auf #181818 5.2:1 ✓ */
+  --color-background-hover:#262626;
+  --color-background-dark:#202020;
+  --color-background-darker:#2c2c2c;
+  --color-border:#333537;
+  --color-border-dark:#454749;
+  --color-primary:#4db0ea;                 /* auf #181818 6.2:1 ✓ */
+  --color-primary-element:#2277b8;         /* Weiß darauf 4.7:1 ✓ */
+  --color-primary-element-hover:#3187c9;
+  --color-primary-element-text:#ffffff;
+  --color-primary-element-light:#16303f;
+  --ok-text:#67d07d;  --ok-bg:#152a1b;  --ok-line:#2f6b3d;  --ok-solid:#3a9d4e;
+  --warn-text:#e6b352;--warn-bg:#2c2410; --warn-line:#6b5824;--warn-solid:#c9922a;
+  --bad-text:#f0857b; --bad-bg:#301715;  --bad-line:#7a3a34; --bad-solid:#d1483d;
+  --info-text:#5cb4ec;--info-bg:#12222e; --info-line:#2c5876;
+  --shadow:0 2px 10px rgba(0,0,0,.5), 0 1px 2px rgba(0,0,0,.4);
+  --shadow-lg:0 16px 48px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--doc-bg);color:var(--doc-fg);font:400 var(--fs-body)/1.55 var(--font);-webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* Dokument-Kopf */
+.docbar{position:sticky;top:0;z-index:50;display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+  padding:12px 24px;background:var(--doc-panel);border-bottom:1px solid var(--doc-border)}
+.docbar .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.docbar .brand svg{width:26px;height:26px}
+.docbar .spacer{flex:1}
+.docbar nav{display:flex;gap:4px;flex-wrap:wrap}
+.docbar nav a{color:var(--doc-muted);text-decoration:none;font-size:13px;padding:6px 10px;border-radius:6px}
+.docbar nav a:hover{background:var(--doc-code);color:var(--doc-fg)}
+.themeswitch{display:inline-flex;background:var(--doc-code);border:1px solid var(--doc-border);border-radius:var(--radius-pill);padding:3px}
+.themeswitch button{min-height:36px;border:0;background:transparent;color:var(--doc-muted);font:600 13px var(--font);
+  padding:0 14px;border-radius:var(--radius-pill);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.themeswitch button[aria-pressed="true"]{background:var(--color-main-background);color:var(--doc-fg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.themeswitch svg{width:15px;height:15px}
+
+main{max-width:1180px;margin:0 auto;padding:32px 24px 96px}
+.doc-h1{font-size:30px;font-weight:800;letter-spacing:-.4px;margin:8px 0 6px}
+.doc-lede{color:var(--doc-muted);font-size:15px;max-width:70ch;margin:0 0 8px}
+section.block{margin-top:56px;scroll-margin-top:80px}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--doc-accent)}
+.sec-h2{font-size:22px;font-weight:700;letter-spacing:-.2px;margin:6px 0 4px}
+.sec-desc{color:var(--doc-muted);max-width:74ch;margin:0 0 20px}
+.doc-h3{font-size:16px;font-weight:700;margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--doc-border)}
+.doc-h4{font-size:14px;font-weight:700;margin:22px 0 8px;color:var(--doc-fg)}
+
+/* Card der Doku (weiße/dunkle NC-Fläche als „Leinwand") */
+.canvas{background:var(--color-main-background);color:var(--color-main-text);border:1px solid var(--doc-border);
+  border-radius:var(--radius-lg);padding:20px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:820px){.g2,.g3,.g4{grid-template-columns:1fr}}
+
+/* „Warum"-Annotation */
+.why{display:flex;gap:10px;margin:12px 0 0;padding:12px 14px;background:var(--doc-panel);
+  border:1px solid var(--doc-border);border-left:3px solid var(--doc-accent);border-radius:var(--radius);font-size:13px;color:var(--doc-fg)}
+.why b{color:var(--doc-fg)}
+.why .tag{flex:none;font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--doc-accent);padding-top:2px}
+.assume{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--font);color:var(--warn-text);
+  background:var(--warn-bg);border:1px dashed var(--warn-line);border-radius:var(--radius-pill);padding:4px 10px}
+.assume svg{width:13px;height:13px}
+
+/* Spezimen-Reihe */
+.spec{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px;background:var(--color-background-dark);
+  border:1px solid var(--color-border);border-radius:var(--radius)}
+.spec.col{flex-direction:column;align-items:stretch}
+.caption{font-size:12px;color:var(--doc-muted);margin:6px 2px 0}
+code.tok{font:12px/1.5 var(--mono);background:var(--doc-code);border:1px solid var(--doc-border);border-radius:5px;padding:1px 6px;color:var(--doc-fg)}
+
+/* =========================================================================
+   1 · NEXTCLOUD-KOMPONENTEN  (das wiederverwendbare Mini-Designsystem)
+   ========================================================================= */
+/* Typo */
+.t-page{font-size:var(--fs-page);font-weight:700;line-height:1.25;margin:0}
+.t-h2{font-size:var(--fs-h2);font-weight:700;margin:0}
+.t-h3{font-size:var(--fs-h3);font-weight:600;margin:0}
+.t-body{font-size:var(--fs-body)}
+.t-sm{font-size:var(--fs-sm);color:var(--color-text-maxcontrast)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* Chip / Badge — EINE Familie. Immer Icon+Text (Farbe nie allein). */
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 var(--fs-chip)/1 var(--font);
+  padding:5px 10px;border-radius:var(--radius-pill);border:1px solid transparent;white-space:nowrap;min-height:24px}
+.chip svg{width:13px;height:13px;flex:none}
+.chip--neutral{background:var(--color-background-dark);color:var(--color-text-maxcontrast);border-color:var(--color-border)}
+.chip--mode{background:transparent;color:var(--color-text-maxcontrast);border-color:var(--color-border-dark);font-weight:500} /* Modus dezent */
+.chip--ok{background:var(--ok-bg);color:var(--ok-text);border-color:var(--ok-line)}
+.chip--warn{background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-line)}
+.chip--bad{background:var(--bad-bg);color:var(--bad-text);border-color:var(--bad-line)}
+.chip--info{background:var(--info-bg);color:var(--info-text);border-color:var(--info-line)}
+.chip--accent{background:var(--color-primary-element-light);color:var(--color-primary);border-color:transparent}
+.chip--lock{background:transparent;color:var(--color-text-maxcontrast);border-color:var(--color-border-dark);border-style:dashed} /* „verborgen" ≠ Modus: gestrichelt + Schloss */
+.chip--count{background:var(--color-background-darker);color:var(--color-text-maxcontrast);min-width:22px;justify-content:center;padding:3px 7px}
+
+/* Buttons — klare Hierarchie, alle ≥44px Touch */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;
+  border-radius:var(--radius);font:600 14px var(--font);cursor:pointer;border:1px solid transparent;
+  transition:background .12s,border-color .12s;text-decoration:none}
+.btn svg{width:18px;height:18px}
+.btn--primary{background:var(--color-primary-element);color:var(--color-primary-element-text);box-shadow:var(--shadow)}
+.btn--primary:hover{background:var(--color-primary-element-hover)}
+.btn--secondary{background:var(--color-main-background);color:var(--color-main-text);border-color:var(--color-border-dark)}
+.btn--secondary:hover{background:var(--color-background-hover)}
+.btn--tertiary{background:transparent;color:var(--color-primary);padding:0 12px}
+.btn--tertiary:hover{background:var(--color-primary-element-light)}
+.btn--danger{background:transparent;color:var(--bad-text);border-color:var(--bad-line)}
+.btn--danger:hover{background:var(--bad-bg)}
+.btn--danger-solid{background:var(--bad-solid);color:#fff}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed;box-shadow:none}
+.btn--block{width:100%}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;
+  border-radius:var(--radius);border:1px solid var(--color-border);background:var(--color-main-background);color:var(--color-main-text);cursor:pointer}
+.iconbtn:hover{background:var(--color-background-hover)}
+.iconbtn svg{width:18px;height:18px}
+.iconbtn[disabled]{opacity:.4;cursor:not-allowed}
+
+/* Notice — EIN Muster, 4 Töne. Immer Icon + fette Zeile + Text. */
+.notice{display:flex;gap:12px;padding:12px 14px;border-radius:var(--radius);border:1px solid;font-size:var(--fs-body)}
+.notice .ico{flex:none;width:20px;height:20px;margin-top:1px}
+.notice b{display:block;margin-bottom:2px}
+.notice--info{background:var(--info-bg);border-color:var(--info-line);color:var(--color-main-text)}
+.notice--info .ico{color:var(--info-text)}
+.notice--warn{background:var(--warn-bg);border-color:var(--warn-line);color:var(--color-main-text)}
+.notice--warn .ico{color:var(--warn-text)}
+.notice--error{background:var(--bad-bg);border-color:var(--bad-line);color:var(--color-main-text)}
+.notice--error .ico{color:var(--bad-text)}
+.notice--neutral{background:var(--color-background-dark);border-color:var(--color-border);color:var(--color-main-text)}
+.notice--neutral .ico{color:var(--color-text-maxcontrast)}
+
+/* Felder — einheitlicher NC-Look (auch für Datum & Select) */
+.field{display:block;margin-bottom:14px}
+.field > label{display:block;font-size:var(--fs-sm);font-weight:600;margin-bottom:5px}
+.input,.select,select.input{width:100%;min-height:44px;padding:0 12px;font:400 15px var(--font);
+  color:var(--color-main-text);background:var(--color-main-background);
+  border:1px solid var(--color-border-dark);border-radius:var(--radius);appearance:none}
+textarea.input{padding:10px 12px;min-height:80px;resize:vertical}
+.input:focus,.select:focus,select.input:focus{outline:2px solid var(--color-primary);outline-offset:1px;border-color:var(--color-primary)}
+.select-wrap{position:relative}
+.select-wrap > svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;pointer-events:none;color:var(--color-text-maxcontrast)}
+.hint{font-size:12px;color:var(--color-text-maxcontrast);margin-top:5px}
+
+/* Dialog — EIN Muster; Buttons stapeln auf schmalem Screen */
+.dialog{background:var(--color-main-background);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);
+  border:1px solid var(--color-border);padding:22px;max-width:420px}
+.dialog__head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
+.dialog__title{font-size:18px;font-weight:700;margin:0;display:flex;align-items:center;gap:8px}
+.dialog__body{font-size:14px;color:var(--color-main-text)}
+.dialog__summary{margin:12px 0;padding:10px 12px;background:var(--color-background-dark);border:1px solid var(--color-border);border-radius:var(--radius);font-size:13px}
+.dialog__summary dt{font-weight:600} .dialog__summary dd{margin:0 0 4px}
+.dialog__actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.dialog__actions .btn{flex:0 1 auto}
+@media (max-width:480px){.dialog__actions{flex-direction:column-reverse}.dialog__actions .btn{width:100%}}
+
+/* Karte (Listenzeile) */
+.vote-card{display:block;text-decoration:none;color:inherit;background:var(--color-main-background);
+  border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:14px 16px;transition:border-color .12s,background .12s}
+.vote-card:hover{background:var(--color-background-hover);border-color:var(--color-border-dark)}
+.vote-card .title{font-size:15px;font-weight:600;margin:0 0 8px;color:var(--color-main-text)}
+.vote-card .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+
+/* Option-Zeile (Wahlformular / Ergebnis) */
+.opt{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--color-border);
+  border-radius:var(--radius);background:var(--color-main-background);min-height:52px}
+.opt + .opt{margin-top:8px}
+.opt input[type=radio],.opt input[type=checkbox]{width:20px;height:20px;accent-color:var(--color-primary-element);flex:none}
+.opt.is-disabled{opacity:.6}
+.opt .lbl{flex:1;font-size:14px}
+
+/* Slider (Widerstand) */
+.slider-opt{padding:12px 14px;border:1px solid var(--color-border);border-radius:var(--radius);background:var(--color-main-background)}
+.slider-opt + .slider-opt{margin-top:8px}
+.slider-opt .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.slider-opt .top .name{font-size:14px;font-weight:600}
+.slider-opt .top .val{font:600 13px var(--mono);color:var(--color-primary);background:var(--color-primary-element-light);border-radius:var(--radius-pill);padding:3px 9px}
+.range{width:100%;accent-color:var(--color-primary-element);height:28px}
+.ticks{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--color-text-maxcontrast);margin-top:-2px}
+.legend{font-size:12px;color:var(--color-text-maxcontrast);margin-top:6px}
+
+/* Segmented (Konsent / Filter) */
+.seg{display:inline-flex;background:var(--color-background-dark);border:1px solid var(--color-border);border-radius:var(--radius);padding:3px;gap:3px}
+.seg button{min-height:38px;border:0;background:transparent;color:var(--color-text-maxcontrast);font:600 13px var(--font);
+  padding:0 12px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.seg button svg{width:14px;height:14px}
+.seg button[aria-pressed="true"]{background:var(--color-main-background);color:var(--color-main-text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg button.k-ok[aria-pressed="true"]{color:var(--ok-text)}
+.seg button.k-warn[aria-pressed="true"]{color:var(--warn-text)}
+.seg button.k-bad[aria-pressed="true"]{color:var(--bad-text)}
+.filterbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.filterbar .search{position:relative;flex:1;min-width:180px}
+.filterbar .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--color-text-maxcontrast)}
+.filterbar .search input{padding-left:36px}
+@media (max-width:520px){.seg--filter{width:100%;overflow-x:auto}}
+
+/* Ergebnis-Balken */
+.bar-row{margin:10px 0}
+.bar-row .head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}
+.bar-row .name{font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px}
+.bar-row .pct{font:600 13px var(--mono);color:var(--color-text-maxcontrast)}
+.track{height:14px;border-radius:var(--radius-pill);background:var(--color-background-darker);overflow:hidden}
+.fill{height:100%;border-radius:var(--radius-pill);background:var(--color-primary-element)}
+.bar-row.win .fill{background:var(--ok-solid)}
+.bar-row.win .pct{color:var(--ok-text)}
+.win-badge{display:inline-flex;align-items:center;gap:5px;font:600 12px var(--font);color:var(--ok-text);
+  background:var(--ok-bg);border:1px solid var(--ok-line);border-radius:var(--radius-pill);padding:3px 9px}
+.win-badge svg{width:13px;height:13px}
+/* Konsent-Segmentbalken */
+.kbar{display:flex;height:16px;border-radius:var(--radius-pill);overflow:hidden;border:1px solid var(--color-border)}
+.kbar span{display:block}
+.kbar .s-ok{background:var(--ok-solid)} .kbar .s-warn{background:var(--warn-solid)} .kbar .s-bad{background:var(--bad-solid)}
+.klegend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--color-text-maxcontrast);margin-top:6px}
+.klegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* Skeleton */
+.sk{background:linear-gradient(90deg,var(--color-background-dark) 25%,var(--color-background-hover) 50%,var(--color-background-dark) 75%);
+  background-size:200% 100%;animation:sh 1.3s infinite;border-radius:6px}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+
+/* Device-Rahmen für Desktop/Mobile-Gegenüberstellung */
+.mockrow{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.device{background:var(--color-main-background);border:1px solid var(--doc-border);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.device .bar{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--color-background-dark);border-bottom:1px solid var(--color-border)}
+.device .bar i{width:9px;height:9px;border-radius:50%;background:var(--color-border-dark);display:block}
+.device .bar .lab{margin-left:8px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-maxcontrast)}
+.device .view{padding:18px;overflow:auto}
+.device--desktop{flex:1 1 560px;max-width:100%}
+.device--desktop .view{min-height:120px}
+.device--mobile{flex:0 0 340px;max-width:100%}
+.device--mobile .view{width:340px;padding:14px}
+@media (max-width:820px){.device--mobile{flex:1 1 100%}.device--mobile .view{width:100%}}
+.darknote{display:flex;gap:8px;margin-top:12px;font-size:13px;color:var(--doc-muted);
+  background:var(--doc-panel);border:1px solid var(--doc-border);border-radius:var(--radius);padding:10px 12px}
+.darknote svg{width:16px;height:16px;flex:none;color:var(--doc-accent);margin-top:2px}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* Microcopy-Tabelle */
+table.copy{width:100%;border-collapse:collapse;font-size:13px}
+table.copy th,table.copy td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--doc-border);vertical-align:top}
+table.copy th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--doc-muted);font-weight:700}
+table.copy .old{color:var(--bad-text);text-decoration:line-through;text-decoration-color:var(--bad-line)}
+table.copy .new{color:var(--ok-text);font-weight:600}
+.footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--doc-border);color:var(--doc-muted);font-size:13px}
+</style>
+</head>
+<body>
+
+<!-- ============================ ICON-SPRITE ============================ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+ <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></symbol>
+ <symbol id="i-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+ <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+ <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M18 13l-6 6-6-6"/></symbol>
+ <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
+ <symbol id="i-drag" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></symbol>
+ <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></symbol>
+ <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.5a3 3 0 0 1 0 5.6M17 14.4A5.5 5.5 0 0 1 20.5 19"/></symbol>
+ <symbol id="i-ballot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h4M8 13h6"/><path d="M15.5 8.5l1.4 1.4 2.3-2.6" transform="translate(-3.2 -.2)"/></symbol>
+ <symbol id="i-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></symbol>
+ <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></symbol>
+ <symbol id="i-trophy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M9 15h6l1 5H8z"/></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></symbol>
+ <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/></symbol>
+ <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 6.2A9 9 0 0 1 21 12c-.6 1.1-1.5 2.3-2.6 3.2M6.3 6.4A9.7 9.7 0 0 0 3 12c1.6 3 4.9 5 9 5 1.2 0 2.3-.2 3.3-.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+ <symbol id="i-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9" opacity=".9"/></symbol>
+ <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 12l2.5 2.5L16 9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs>
+</svg>
+
+<!-- ============================ DOC-KOPFLEISTE ============================ -->
+<header class="docbar">
+  <span class="brand"><svg style="color:var(--doc-accent)"><use href="#i-logo"/></svg> Himitsu · Designsystem</span>
+  <div class="spacer"></div>
+  <nav>
+    <a href="#ds">Designsystem</a>
+    <a href="#uebersicht">Übersicht</a>
+    <a href="#wahlformular">Wahlformular</a>
+    <a href="#ergebnisse">Ergebnisse</a>
+    <a href="#deltas">Deltas</a>
+    <a href="#copy">Microcopy</a>
+  </nav>
+  <div class="themeswitch" role="group" aria-label="Theme umschalten">
+    <button id="t-light" aria-pressed="true" onclick="setTheme('light')"><svg><use href="#i-sun"/></svg> Light</button>
+    <button id="t-dark" aria-pressed="false" onclick="setTheme('dark')"><svg><use href="#i-moon"/></svg> Dark</button>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Nextcloud-App · geheime Team-Abstimmungen</p>
+  <h1 class="doc-h1">Konsolidiertes Designsystem &amp; annotierte Mockups</h1>
+  <p class="doc-lede">Alle Flächen sitzen auf echten Nextcloud-Tokens und funktionieren in Light &amp; Dark (oben umschalten), erfüllen WCAG&nbsp;AA und brechen bei ~375&nbsp;px sauber um. Jeder Baustein trägt sein <b>Warum</b> (welches Problem aus dem Brief er löst). Offene Entscheidungen aus §7 sind als <span class="assume"><svg><use href="#i-alert"/></svg> Annahme</span> markiert und leicht revidierbar.</p>
+
+  <!-- ================================================================= -->
+  <!-- 1 · MINI-DESIGNSYSTEM                                              -->
+  <!-- ================================================================= -->
+  <section id="ds" class="block" data-od-id="section-designsystem">
+    <p class="eyebrow">Teil 1 · Grundlage</p>
+    <h2 class="sec-h2">Mini-Designsystem</h2>
+    <p class="sec-desc">Eine Chip-Familie, eine Button-Hierarchie, ein Dialog- und ein Notice-Muster, ein Icon-Set, eine Typo-Skala und semantische Statusfarben — alle aus NC-Theme-Variablen abgeleitet, kein fixes Hex, kein fixes Weiß auf Farbflächen. Das ist die Referenz, gegen die alle Screens gebaut sind.</p>
+
+    <!-- Typo -->
+    <h3 class="doc-h3" data-od-id="ds-typo">Typo-Skala</h3>
+    <div class="canvas">
+      <div class="spec col">
+        <p class="t-page">Seiten-Titel · 21&nbsp;px / 700 <code class="tok">--fs-page</code></p>
+        <p class="t-h2">Sektions-Titel · 17&nbsp;px / 700 <code class="tok">--fs-h2</code></p>
+        <p class="t-h3">Unter-Titel · 15&nbsp;px / 600 <code class="tok">--fs-h3</code></p>
+        <p class="t-body">Fließtext · 14&nbsp;px / 400 — Standard für Optionen, Beschreibungen, Dialogtext. <code class="tok">--fs-body</code></p>
+        <p class="t-sm">Sekundär / Hinweis · 13&nbsp;px — gedämpfte Meta-Infos. <code class="tok">--fs-sm</code></p>
+        <p><span class="num" style="font-size:13px">0&nbsp;/&nbsp;10 · 62&nbsp;% · 18/24</span> — Zahlen immer monospaced &amp; tabellarisch. <code class="tok">--mono</code></p>
+      </div>
+      <div class="why"><span class="tag">Warum</span><span>Der Ist-Zustand mischt 24/16–17/18–21&nbsp;px willkürlich. Eine kleine, feste 5‑Stufen‑Skala macht Hierarchie vorhersehbar; Monospace für Zahlen verhindert Zittern bei Prozenten und Skalenwerten.</span></div>
+    </div>
+
+    <!-- Statusfarben -->
+    <h3 class="doc-h3" data-od-id="ds-status">Statusfarben (semantisch, Light + Dark, AA)</h3>
+    <div class="canvas">
+      <div class="grid g4">
+        <div><div class="spec" style="background:var(--ok-bg);border-color:var(--ok-line)"><span class="chip chip--ok"><svg><use href="#i-check"/></svg> Erfolg</span></div><p class="caption"><code class="tok">--ok-text</code> auf <code class="tok">--ok-bg</code> · Gewinner, „bestanden"</p></div>
+        <div><div class="spec" style="background:var(--warn-bg);border-color:var(--warn-line)"><span class="chip chip--warn"><svg><use href="#i-clock"/></svg> Achtung</span></div><p class="caption"><code class="tok">--warn-text</code> · Frist nah, Hinweise</p></div>
+        <div><div class="spec" style="background:var(--bad-bg);border-color:var(--bad-line)"><span class="chip chip--bad"><svg><use href="#i-block"/></svg> Fehler / Veto</span></div><p class="caption"><code class="tok">--bad-text</code> statt hartem <code class="tok">#c33</code></p></div>
+        <div><div class="spec" style="background:var(--info-bg);border-color:var(--info-line)"><span class="chip chip--info"><svg><use href="#i-info"/></svg> Info</span></div><p class="caption"><code class="tok">--info-text</code> · neutrale Zustände</p></div>
+      </div>
+      <div class="why"><span class="tag">Warum</span><span>Fehler war ein festes <code class="tok">#c33</code>, „nicht wahlberechtigt" ein alarmierendes Amber. Jede Rolle hat jetzt eine <b>-text</b>-Variante (AA ≥ 4,5:1 auf ihrer Fläche, in beiden Themes) und wird nie allein durch Farbe getragen — immer plus Icon und Wort.</span></div>
+    </div>
+
+    <!-- Chips -->
+    <h3 class="doc-h3" data-od-id="ds-chips">Chip- / Badge-Familie</h3>
+    <div class="canvas">
+      <div class="spec">
+        <span class="chip chip--mode"><svg><use href="#i-ballot"/></svg> Einfache Mehrheit</span>
+        <span class="chip chip--lock"><svg><use href="#i-eye-off"/></svg> Ergebnisse verborgen</span>
+        <span class="chip chip--ok"><svg><use href="#i-check"/></svg> Abgestimmt</span>
+        <span class="chip chip--info"><svg><use href="#i-ballot"/></svg> Offen für dich</span>
+        <span class="chip chip--accent"><svg><use href="#i-users"/></svg> Von dir</span>
+        <span class="chip chip--warn"><svg><use href="#i-clock"/></svg> Schließt in 2 Tagen</span>
+        <span class="chip chip--neutral"><svg><use href="#i-check-circle"/></svg> Geschlossen</span>
+        <span class="chip chip--count">9</span>
+      </div>
+      <p class="caption">Hierarchie: <b>Modus</b> dezent (Outline, dünn) · <b>„verborgen"</b> gestrichelt + Schloss — dadurch klar von der Modus‑Outline unterscheidbar · <b>Status/Aktion</b> gefüllt &amp; farbig mit Icon.</p>
+      <div class="why"><span class="tag">Warum</span><span>Heute sind Badges 3× von Hand gebaut und driften; zwei optisch identische Outline‑Badges (Modus vs. „verborgen") sind kaum unterscheidbar. Eine Familie mit klarer Gewichtung löst das. Der redundante „offen"‑Badge entfällt komplett — er wird durch die aussagekräftige Frist ersetzt.</span></div>
+    </div>
+
+    <!-- Buttons -->
+    <h3 class="doc-h3" data-od-id="ds-buttons">Button-Hierarchie</h3>
+    <div class="canvas">
+      <div class="spec" style="gap:16px">
+        <button class="btn btn--primary"><svg><use href="#i-check"/></svg> Primär</button>
+        <button class="btn btn--secondary">Sekundär</button>
+        <button class="btn btn--tertiary">Tertiär / Link</button>
+        <button class="btn btn--danger"><svg><use href="#i-lock"/></svg> Destruktiv</button>
+        <button class="btn btn--primary" disabled>Deaktiviert</button>
+        <span class="iconbtn" aria-label="Beispiel Icon-Button"><svg><use href="#i-up"/></svg></span>
+      </div>
+      <p class="caption">Alle ≥ 44&nbsp;px hoch. Icon-Buttons brauchen immer einen <code class="tok">aria-label</code> (unsichtbar) + <code class="tok">title</code> (Tooltip).</p>
+      <div class="why"><span class="tag">Warum</span><span>Endgültige Aktionen („Abstimmung schließen") waren visuell die schwächsten (Textlink). Vier klar getrennte Gewichte geben jeder Aktion die richtige Betonung; Destruktives bekommt ein eigenes, ruhig-ernstes Muster (Outline in <code class="tok">--bad</code>, solide erst im Bestätigungsdialog).</span></div>
+    </div>
+
+    <!-- Notice + Dialog -->
+    <div class="grid g2" style="margin-top:8px">
+      <div>
+        <h3 class="doc-h3" data-od-id="ds-notice">Notice-Muster</h3>
+        <div class="canvas">
+          <div class="spec col" style="gap:10px">
+            <div class="notice notice--info"><svg class="ico"><use href="#i-info"/></svg><div><b>So funktioniert die Widerstandsabfrage</b>Vergib pro Option Widerstand von 0 bis 10 — die Option mit dem geringsten Durchschnitt gewinnt.</div></div>
+            <div class="notice notice--warn"><svg class="ico"><use href="#i-clock"/></svg><div><b>Ergebnisse verborgen</b>Du siehst die Ergebnisse erst, wenn du selbst abgestimmt hast.</div></div>
+            <div class="notice notice--neutral"><svg class="ico"><use href="#i-info"/></svg><div><b>Du bist hier nicht stimmberechtigt</b>Das ist kein Fehler — diese Abstimmung ist für ein anderes Team.</div></div>
+            <div class="notice notice--error"><svg class="ico"><use href="#i-alert"/></svg><div><b>Speichern fehlgeschlagen</b>Bitte versuch es gleich noch einmal.</div></div>
+          </div>
+          <div class="why"><span class="tag">Warum</span><span>Ein Muster für Info/Achtung/Neutral/Fehler ersetzt die uneinheitlich gebauten Boxen. „Nicht wahlberechtigt" ist jetzt <b>neutral</b>, nicht alarmierendes Amber.</span></div>
+        </div>
+      </div>
+      <div>
+        <h3 class="doc-h3" data-od-id="ds-dialog">Dialog-Muster (schmal getestet)</h3>
+        <div class="canvas" style="background:var(--color-background-dark)">
+          <div class="dialog" style="max-width:320px;margin:0 auto">
+            <div class="dialog__head"><h4 class="dialog__title"><svg style="width:18px;height:18px;color:var(--color-primary)"><use href="#i-lock"/></svg> Verbindlich abstimmen</h4><span class="iconbtn" style="min-width:36px;min-height:36px;border:0;background:transparent" aria-label="Schließen"><svg><use href="#i-close"/></svg></span></div>
+            <div class="dialog__body">Deine Stimme wird <b>anonym</b> gespeichert und kann danach <b>nicht mehr geändert</b> werden.</div>
+            <div class="dialog__actions"><button class="btn btn--secondary">Abbrechen</button><button class="btn btn--primary">Verbindlich abstimmen</button></div>
+          </div>
+          <div class="why"><span class="tag">Warum</span><span>Bei ≤ 480&nbsp;px stapeln die Buttons (Primäraktion unten, volle Breite) — die überlaufende Buttonleiste im kritischen Schritt ist behoben. Gilt einheitlich für Abstimmen, Schließen, Erstellen.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Icon-Set -->
+    <h3 class="doc-h3" data-od-id="ds-icons">Icon-Set (Material-Stil, ein System)</h3>
+    <div class="canvas">
+      <div class="spec" style="gap:22px;justify-content:flex-start">
+        <span title="lock" style="display:grid;justify-items:center;gap:4px;color:var(--color-main-text)"><svg style="width:22px;height:22px"><use href="#i-lock"/></svg><span class="caption">anonym</span></span>
+        <span style="display:grid;justify-items:center;gap:4px"><svg style="width:22px;height:22px"><use href="#i-check-circle"/></svg><span class="caption">Gewinner</span></span>
+        <span style="display:grid;justify-items:center;gap:4px"><svg style="width:22px;height:22px"><use href="#i-clock"/></svg><span class="caption">Frist</span></span>
+        <span style="display:grid;justify-items:center;gap:4px"><svg style="width:22px;height:22px"><use href="#i-eye-off"/></svg><span class="caption">verborgen</span></span>
+        <span style="display:grid;justify-items:center;gap:4px"><svg style="width:22px;height:22px"><use href="#i-block"/></svg><span class="caption">Einspruch</span></span>
+        <span style="display:grid;justify-items:center;gap:4px"><svg style="width:22px;height:22px"><use href="#i-up"/></svg><span class="caption">nach oben</span></span>
+        <span style="display:grid;justify-items:center;gap:4px"><svg style="width:22px;height:22px"><use href="#i-down"/></svg><span class="caption">nach unten</span></span>
+        <span style="display:grid;justify-items:center;gap:4px"><svg style="width:22px;height:22px"><use href="#i-drag"/></svg><span class="caption">sortieren</span></span>
+        <span style="display:grid;justify-items:center;gap:4px"><svg style="width:22px;height:22px"><use href="#i-users"/></svg><span class="caption">Team</span></span>
+        <span style="display:grid;justify-items:center;gap:4px"><svg style="width:22px;height:22px"><use href="#i-calendar"/></svg><span class="caption">Datum</span></span>
+        <span style="display:grid;justify-items:center;gap:4px"><svg style="width:22px;height:22px"><use href="#i-plus"/></svg><span class="caption">hinzufügen</span></span>
+        <span style="display:grid;justify-items:center;gap:4px"><svg style="width:22px;height:22px"><use href="#i-info"/></svg><span class="caption">Info</span></span>
+      </div>
+      <div class="why"><span class="tag">Warum</span><span>Der Ist-Zustand mischt Text-Glyphen (<code class="tok">‹ + ↑ ↓</code>), ein Inline-SVG-Chevron, mal 🔒‑Emoji, mal Text-Badge für denselben Zustand. Ein einheitliches Stroke-Set (2&nbsp;px, Material-Anmutung, <code class="tok">currentColor</code> → funktioniert automatisch in Dark) ersetzt alles.</span></div>
+    </div>
+  </section>
+
+  <!-- ================================================================= -->
+  <!-- 2 · ÜBERSICHT                                                      -->
+  <!-- ================================================================= -->
+  <section id="uebersicht" class="block" data-od-id="section-uebersicht">
+    <p class="eyebrow">Teil 2 · Hauptfläche 1 / 3</p>
+    <h2 class="sec-h2">Übersicht — Liste aller Abstimmungen</h2>
+    <p class="sec-desc">Ruhige, scanbare Kartenliste mit schlanker Filterzeile, relativer&nbsp;+&nbsp;absoluter Frist statt redundantem „offen"-Badge und sauberem Umbruch auf dem Telefon.</p>
+
+    <div class="mockrow">
+      <!-- Desktop -->
+      <div class="device device--desktop">
+        <div class="bar"><i></i><i></i><i></i><span class="lab">Desktop</span></div>
+        <div class="view" style="background:var(--color-main-background)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+            <h3 class="t-page">Abstimmungen</h3>
+            <button class="btn btn--primary"><svg><use href="#i-plus"/></svg> Abstimmung starten</button>
+          </div>
+          <div class="filterbar" style="margin-bottom:16px">
+            <div class="seg seg--filter" role="group" aria-label="Liste filtern">
+              <button aria-pressed="true">Alle</button>
+              <button aria-pressed="false"><svg><use href="#i-ballot"/></svg> Offen für dich</button>
+              <button aria-pressed="false"><svg><use href="#i-users"/></svg> Von dir</button>
+            </div>
+            <div class="search"><svg><use href="#i-search"/></svg><input class="input" placeholder="Suchen…" aria-label="Abstimmungen durchsuchen"></div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px;margin:0 0 8px"><span class="t-h2">Offen</span><span class="chip chip--count">3</span></div>
+          <div style="display:grid;gap:8px">
+            <a class="vote-card" href="#" data-od-id="card-budget">
+              <p class="title">Budget-Freigabe Q3</p>
+              <div class="row">
+                <span class="chip chip--mode"><svg><use href="#i-ballot"/></svg> Zweidrittelmehrheit</span>
+                <span class="chip chip--warn"><svg><use href="#i-clock"/></svg> Schließt heute · 23:00</span>
+                <span class="chip chip--info"><svg><use href="#i-ballot"/></svg> Offen für dich</span>
+              </div>
+            </a>
+            <a class="vote-card" href="#" data-od-id="card-teamevent">
+              <p class="title">Termin Team-Event</p>
+              <div class="row">
+                <span class="chip chip--mode"><svg><use href="#i-ballot"/></svg> Rangfolge</span>
+                <span class="chip chip--warn"><svg><use href="#i-clock"/></svg> Schließt in 2 Tagen · 30.7.</span>
+                <span class="chip chip--ok"><svg><use href="#i-check"/></svg> Abgestimmt</span>
+                <span class="chip chip--lock"><svg><use href="#i-eye-off"/></svg> Ergebnisse verborgen</span>
+              </div>
+            </a>
+            <a class="vote-card" href="#" data-od-id="card-leitlinie">
+              <p class="title">Neue Leitlinie annehmen?</p>
+              <div class="row">
+                <span class="chip chip--mode"><svg><use href="#i-ballot"/></svg> Konsent</span>
+                <span class="chip chip--neutral"><svg><use href="#i-clock"/></svg> Ohne Frist</span>
+                <span class="chip chip--accent"><svg><use href="#i-users"/></svg> Von dir</span>
+              </div>
+            </a>
+          </div>
+
+          <button class="btn btn--tertiary" style="margin:16px 0 8px;padding-left:0" aria-expanded="false">
+            <svg><use href="#i-chevron"/></svg> Abgeschlossen <span class="chip chip--count" style="margin-left:4px">9</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile -->
+      <div class="device device--mobile">
+        <div class="bar"><i></i><i></i><i></i><span class="lab">Mobile · 375&nbsp;px</span></div>
+        <div class="view">
+          <h3 class="t-page" style="margin-bottom:10px">Abstimmungen</h3>
+          <button class="btn btn--primary btn--block" style="margin-bottom:12px"><svg><use href="#i-plus"/></svg> Abstimmung starten</button>
+          <div class="seg seg--filter" role="group" aria-label="Liste filtern" style="width:100%;margin-bottom:12px">
+            <button aria-pressed="true">Alle</button>
+            <button aria-pressed="false">Für dich</button>
+            <button aria-pressed="false">Von dir</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin:0 0 8px"><span class="t-h2">Offen</span><span class="chip chip--count">3</span></div>
+          <a class="vote-card" href="#" style="margin-bottom:8px">
+            <p class="title">Budget-Freigabe Q3</p>
+            <div class="row">
+              <span class="chip chip--mode"><svg><use href="#i-ballot"/></svg> Zweidrittelmehrheit</span>
+              <span class="chip chip--warn"><svg><use href="#i-clock"/></svg> Schließt heute</span>
+              <span class="chip chip--info"><svg><use href="#i-ballot"/></svg> Offen für dich</span>
+            </div>
+          </a>
+          <a class="vote-card" href="#">
+            <p class="title">Termin Team-Event</p>
+            <div class="row">
+              <span class="chip chip--mode"><svg><use href="#i-ballot"/></svg> Rangfolge</span>
+              <span class="chip chip--warn"><svg><use href="#i-clock"/></svg> in 2 Tagen</span>
+              <span class="chip chip--ok"><svg><use href="#i-check"/></svg> Abgestimmt</span>
+              <span class="chip chip--lock"><svg><use href="#i-eye-off"/></svg> Verborgen</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="why"><span class="tag">Warum</span><span><b>Redundanter Status weg, wichtigste Info her:</b> Statt „offen" auf jeder Karte steht jetzt <b>wann sie schließt</b> — nah = <span class="chip chip--warn" style="padding:2px 8px"><svg><use href="#i-clock"/></svg> hervorgehoben</span>. <b>Filterzeile</b> beantwortet „Wo muss ich noch abstimmen?". <b>Titel volle Breite</b>, Badges brechen in die zweite Zeile → kein Überlauf am Handy. „Neue Abstimmung" → <b>„Abstimmung starten"</b> (Verb, konsistent zur handlungsorientierten Linie).</span></div>
+    <div class="darknote"><svg><use href="#i-moon"/></svg><div><b>Dark-Abweichung:</b> Karten liegen auf <code class="tok">--color-main-background</code> #181818, Umriss <code class="tok">--color-border</code> #333. Der Warn-Chip nutzt hellere Schrift <code class="tok">--warn-text</code> #e6b352 auf dunklem <code class="tok">--warn-bg</code>; Marken-Blau der Primärtaste wird zu #2277b8 (Weiß darauf 4,7:1). Skeleton-Shimmer nutzt <code class="tok">--color-background-hover</code>.</div></div>
+    <div class="why" style="border-left-color:var(--warn-line)"><span class="tag" style="color:var(--warn-text)">Frist §7</span><span><span class="assume"><svg><use href="#i-alert"/></svg> Annahme</span> Frist wird <b>relativ + absolut</b> gezeigt („Schließt in 2 Tagen · 30.7."). Relativ für schnelles Scannen, absolut für Verbindlichkeit. Leicht auf „nur relativ" reduzierbar.</span></div>
+
+    <h4 class="doc-h4">Ladezustand statt Leer-Blitz</h4>
+    <div class="canvas" style="max-width:560px">
+      <div style="display:grid;gap:8px">
+        <div class="vote-card"><div class="sk" style="height:15px;width:55%;margin-bottom:10px"></div><div style="display:flex;gap:6px"><div class="sk" style="height:22px;width:120px;border-radius:999px"></div><div class="sk" style="height:22px;width:90px;border-radius:999px"></div></div></div>
+        <div class="vote-card"><div class="sk" style="height:15px;width:40%;margin-bottom:10px"></div><div style="display:flex;gap:6px"><div class="sk" style="height:22px;width:100px;border-radius:999px"></div><div class="sk" style="height:22px;width:110px;border-radius:999px"></div></div></div>
+      </div>
+      <div class="why"><span class="tag">Warum</span><span>Beim Öffnen blitzt heute „Noch keine Abstimmungen" auf. Zwei, drei Skeleton-Karten überbrücken den Ladevorgang ruhig — der Empty-State erscheint erst, wenn wirklich nichts da ist.</span></div>
+    </div>
+  </section>
+
+  <!-- ================================================================= -->
+  <!-- 3 · WAHLFORMULAR                                                   -->
+  <!-- ================================================================= -->
+  <section id="wahlformular" class="block" data-od-id="section-wahlformular">
+    <p class="eyebrow">Teil 2 · Hauptfläche 2 / 3</p>
+    <h2 class="sec-h2">Wahlformular — die Stimmabgabe</h2>
+    <p class="sec-desc">Jedes der 7 Verfahren bekommt eine Erklärzeile, jedes Bedienelement eine sichtbare Beschriftung. Absenden wird eine bewusste Handlung. Gezeigt: Widerstand (Desktop), Rangfolge &amp; Konsent (Mobile) — die übrigen Modi (Radio, Checkbox) folgen demselben Muster.</p>
+
+    <div class="mockrow">
+      <!-- Desktop: Widerstand -->
+      <div class="device device--desktop">
+        <div class="bar"><i></i><i></i><i></i><span class="lab">Desktop · Widerstandsabfrage</span></div>
+        <div class="view">
+          <a class="btn btn--tertiary" style="padding-left:0;margin-bottom:4px" href="#"><svg style="transform:rotate(90deg)"><use href="#i-chevron"/></svg> Alle Abstimmungen</a>
+          <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+            <h3 class="t-page" style="flex:1 1 200px">Wo treffen wir uns 2027?</h3>
+            <span class="chip chip--ok" style="margin-top:3px"><svg><use href="#i-check-circle"/></svg> Offen</span>
+          </div>
+          <p class="t-sm" style="display:flex;align-items:center;gap:6px;margin:0 0 14px"><svg style="width:14px;height:14px"><use href="#i-clock"/></svg> Schließt in 5 Tagen · 19.7.2026, 23:00</p>
+
+          <div class="notice notice--info" style="margin-bottom:6px"><svg class="ico"><use href="#i-info"/></svg><div><b>So funktioniert die Widerstandsabfrage</b>Vergib pro Option Widerstand von 0 (kein Widerstand) bis 10 (Veto). Die Option mit dem <b>geringsten Durchschnitt</b> gewinnt.</div></div>
+          <p style="margin:8px 0 12px"><span class="assume"><svg><use href="#i-alert"/></svg> Annahme §7 · Skala einheitlich 0–10</span></p>
+
+          <div class="slider-opt">
+            <div class="top"><span class="name"><label for="w1">Berlin</label></span><span class="val" id="w1v">3 / 10</span></div>
+            <input class="range" id="w1" type="range" min="0" max="10" value="3" aria-describedby="w1leg" oninput="document.getElementById('w1v').textContent=this.value+' / 10'">
+            <div class="ticks"><span>0</span><span>5</span><span>10</span></div>
+            <p class="legend" id="w1leg">0 = kein Widerstand · 10 = Veto</p>
+          </div>
+          <div class="slider-opt">
+            <div class="top"><span class="name"><label for="w2">Leipzig</label></span><span class="val" id="w2v">0 / 10</span></div>
+            <input class="range" id="w2" type="range" min="0" max="10" value="0" aria-describedby="w2leg" oninput="document.getElementById('w2v').textContent=this.value+' / 10'">
+            <div class="ticks"><span>0</span><span>5</span><span>10</span></div>
+            <p class="legend" id="w2leg">0 = kein Widerstand · 10 = Veto</p>
+          </div>
+
+          <button class="btn btn--primary" style="margin-top:14px"><svg><use href="#i-lock"/></svg> Verbindlich abstimmen</button>
+        </div>
+      </div>
+
+      <!-- Mobile: Rangfolge + Konsent -->
+      <div class="device device--mobile">
+        <div class="bar"><i></i><i></i><i></i><span class="lab">Mobile · Rangfolge</span></div>
+        <div class="view">
+          <h3 class="t-h2" style="margin-bottom:8px">Termin Team-Event</h3>
+          <div class="notice notice--info" style="margin-bottom:10px"><svg class="ico"><use href="#i-info"/></svg><div><b>Sortiere nach Präferenz</b>Platz 1 ist deine erste Wahl. Nutze die Pfeile.</div></div>
+          <div class="opt">
+            <span class="chip chip--accent" style="min-width:26px;justify-content:center">1</span>
+            <span class="lbl">Freitagabend</span>
+            <span class="iconbtn" role="button" aria-label="„Freitagabend" nach oben" title="nach oben" style="min-width:44px;min-height:44px" disabled><svg><use href="#i-up"/></svg></span>
+            <span class="iconbtn" role="button" aria-label="„Freitagabend" nach unten" title="nach unten" style="min-width:44px;min-height:44px"><svg><use href="#i-down"/></svg></span>
+          </div>
+          <div class="opt">
+            <span class="chip chip--accent" style="min-width:26px;justify-content:center">2</span>
+            <span class="lbl">Samstagmittag</span>
+            <span class="iconbtn" role="button" aria-label="„Samstagmittag" nach oben" title="nach oben" style="min-width:44px;min-height:44px"><svg><use href="#i-up"/></svg></span>
+            <span class="iconbtn" role="button" aria-label="„Samstagmittag" nach unten" title="nach unten" style="min-width:44px;min-height:44px"><svg><use href="#i-down"/></svg></span>
+          </div>
+
+          <h4 class="doc-h4" style="margin-top:20px;border-top:1px solid var(--color-border);padding-top:14px">Variante Konsent</h4>
+          <div class="notice notice--info" style="margin-bottom:10px"><svg class="ico"><use href="#i-block"/></svg><div><b>Ein Einspruch blockiert</b>Wähle je Option: Zustimmung, Bedenken oder Einspruch.</div></div>
+          <fieldset style="border:1px solid var(--color-border);border-radius:8px;padding:10px 12px;margin:0">
+            <legend style="font-size:14px;font-weight:600;padding:0 4px">Neue Leitlinie</legend>
+            <div class="seg" role="group" aria-label="Konsent zu „Neue Leitlinie"" style="width:100%">
+              <button class="k-ok" aria-pressed="false"><svg><use href="#i-check"/></svg> Zustimmung</button>
+              <button class="k-warn" aria-pressed="false"><svg><use href="#i-minus"/></svg> Bedenken</button>
+              <button class="k-bad" aria-pressed="false"><svg><use href="#i-block"/></svg> Einspruch</button>
+            </div>
+            <p class="hint" style="color:var(--warn-text)"><svg style="width:13px;height:13px;vertical-align:-2px"><use href="#i-alert"/></svg> Bitte triff eine Wahl — kein Vorgabe­wert gesetzt.</p>
+          </fieldset>
+        </div>
+      </div>
+    </div>
+
+    <div class="why"><span class="tag">Warum</span><span><b>Kein Verfahren blieb blind:</b> Erklärzeile pro Modus (Konsent verrät jetzt, dass Einspruch blockiert; Rangfolge erklärt Platz 1). <b>Sichtbare Zuordnung</b> jedes Reglers/Buttons (echte <code class="tok">&lt;label&gt;</code>, Pfeile mit „nach oben/unten"). <b>Eine Skala:</b> Widerstand überall 0–10. <b>Bewusstes Absenden:</b> Konsent/Rangfolge/Widerstand haben keinen neutralen Default, der als Stimme durchgeht — der Nutzer muss wählen, sonst weist der Bestätigungsdialog (unten) es aus.</span></div>
+
+    <h4 class="doc-h4">Mehrfachauswahl — Limit sichtbar erklärt</h4>
+    <div class="canvas" style="max-width:560px">
+      <p class="t-sm" style="margin:0 0 8px">Du kannst bis zu <b>2 Optionen</b> wählen · <span class="num">2 / 2 gewählt</span></p>
+      <div class="opt"><input type="checkbox" id="m1" checked><span class="lbl">Vormittag</span></div>
+      <div class="opt"><input type="checkbox" id="m2" checked><span class="lbl">Nachmittag</span></div>
+      <div class="opt is-disabled"><input type="checkbox" id="m3" disabled><span class="lbl">Abend</span><span class="chip chip--neutral"><svg><use href="#i-info"/></svg> Limit erreicht</span></div>
+      <div class="notice notice--neutral" style="margin-top:10px"><svg class="ico"><use href="#i-info"/></svg><div><b>Auswahl-Limit erreicht</b>Entferne eine Auswahl, um eine andere Option zu wählen.</div></div>
+      <div class="why"><span class="tag">Warum</span><span>Heute werden übrige Checkboxen nur still ausgegraut. Jetzt sagen Zähler + Chip + Notice <b>warum</b>.</span></div>
+    </div>
+
+    <h4 class="doc-h4">Bestätigungsdialog — bewusst &amp; anonym (Desktop &amp; 320&nbsp;px)</h4>
+    <div class="mockrow">
+      <div class="canvas" style="flex:1 1 360px;background:var(--color-background-dark)">
+        <div class="dialog">
+          <div class="dialog__head"><h4 class="dialog__title"><svg style="width:18px;height:18px;color:var(--color-primary)"><use href="#i-lock"/></svg> Verbindlich abstimmen</h4><span class="iconbtn" style="min-width:36px;min-height:36px;border:0;background:transparent" aria-label="Schließen"><svg><use href="#i-close"/></svg></span></div>
+          <div class="dialog__body">Deine Stimme wird <b>anonym</b> gespeichert (Token statt Name) und kann danach <b>nicht mehr geändert</b> werden.</div>
+          <dl class="dialog__summary"><dt>Deine Bewertung</dt><dd>Berlin — Widerstand <span class="num">3 / 10</span></dd><dd>Leipzig — Widerstand <span class="num">0 / 10</span></dd></dl>
+          <div class="dialog__actions"><button class="btn btn--secondary">Abbrechen</button><button class="btn btn--primary">Verbindlich abstimmen</button></div>
+        </div>
+      </div>
+      <div class="canvas" style="flex:0 0 300px;background:var(--color-background-dark)">
+        <div class="dialog" style="max-width:270px">
+          <div class="dialog__head"><h4 class="dialog__title" style="font-size:16px"><svg style="width:16px;height:16px;color:var(--color-primary)"><use href="#i-lock"/></svg> Verbindlich abstimmen</h4></div>
+          <div class="dialog__body" style="font-size:13px">Anonym &amp; unwiderruflich.</div>
+          <div class="dialog__actions"><button class="btn btn--primary btn--block">Verbindlich abstimmen</button><button class="btn btn--secondary btn--block">Abbrechen</button></div>
+        </div>
+        <p class="caption" style="text-align:center">320&nbsp;px — Buttons gestapelt</p>
+      </div>
+    </div>
+    <div class="why"><span class="tag">Warum</span><span>Der kritische Schritt vermittelt <b>anonym &amp; unwiderruflich</b> ruhig, aber deutlich (Schloss-Icon, „Token statt Name"). Nicht-neutrale Eingaben werden <b>explizit zusammengefasst</b>, bevor sie endgültig werden. Auf 320&nbsp;px stapeln die Buttons volle Breite — der Überlauf ist behoben.</span></div>
+    <div class="darknote"><svg><use href="#i-moon"/></svg><div><b>Dark-Abweichung:</b> Slider-Track dunkelt via <code class="tok">--color-background-darker</code>; der aktive Slider-Thumb bleibt Primär-Blau (heller: <code class="tok">--color-primary</code> #4db0ea). Der Dialog liegt auf #181818 mit <code class="tok">--shadow-lg</code> (schwarze Streuung); die Konsent-Segmente behalten ihre semantische Text-Farbe, nur aufgehellt.</div></div>
+  </section>
+
+  <!-- ================================================================= -->
+  <!-- 4 · ERGEBNISSE                                                     -->
+  <!-- ================================================================= -->
+  <section id="ergebnisse" class="block" data-od-id="section-ergebnisse">
+    <p class="eyebrow">Teil 2 · Hauptfläche 3 / 3</p>
+    <h2 class="sec-h2">Ergebnisse — eine Grammatik für alle 7 Modi</h2>
+    <p class="sec-desc">Gewinner immer über <b>Form + Icon + Text</b> (nicht nur Farbe), einheitliche Prozent-Notation, dasselbe Wort „Mindestbeteiligung" wie beim Erstellen, und eine echte Visualisierung auch für Widerstand &amp; Konsent.</p>
+
+    <div class="mockrow">
+      <!-- Desktop -->
+      <div class="device device--desktop">
+        <div class="bar"><i></i><i></i><i></i><span class="lab">Desktop · Ergebnisse</span></div>
+        <div class="view">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+            <h3 class="t-page" style="flex:1 1 200px">Budget-Freigabe Q3</h3>
+            <span class="chip chip--neutral"><svg><use href="#i-check-circle"/></svg> Geschlossen</span>
+          </div>
+          <!-- Beteiligung -->
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+            <span class="t-sm"><b class="num" style="color:var(--color-main-text)">18 / 24</b> stimmberechtigt abgestimmt · <span class="num">75 %</span></span>
+            <span class="chip chip--ok"><svg><use href="#i-check"/></svg> Mindestbeteiligung 50 % erreicht</span>
+          </div>
+
+          <h4 class="doc-h4" style="margin-top:0">Einfache Wahl — Anteil aller Stimmen</h4>
+          <div class="bar-row win">
+            <div class="head"><span class="name"><svg style="width:15px;height:15px;color:var(--ok-text)"><use href="#i-check-circle"/></svg> Ja <span class="win-badge"><svg><use href="#i-trophy"/></svg> Gewinner</span></span><span class="pct num">62 %</span></div>
+            <div class="track"><div class="fill" style="width:62%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="head"><span class="name">Nein</span><span class="pct num">25 %</span></div>
+            <div class="track"><div class="fill" style="width:25%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="head"><span class="name">Enthaltung</span><span class="pct num">13 %</span></div>
+            <div class="track"><div class="fill" style="width:13%"></div></div>
+          </div>
+          <div class="notice notice--info" style="margin-top:12px"><svg class="ico"><use href="#i-check-circle"/></svg><div><b>Angenommen — Zweidrittelmehrheit erreicht</b>„Ja" liegt bei 62 % aller abgegebenen Stimmen (nötig: ≥ 67 % … Beispiel „bestanden" analog).</div></div>
+        </div>
+      </div>
+
+      <!-- Mobile: Widerstand + Konsent -->
+      <div class="device device--mobile">
+        <div class="bar"><i></i><i></i><i></i><span class="lab">Mobile · Widerstand &amp; Konsent</span></div>
+        <div class="view">
+          <h4 class="doc-h4" style="margin-top:0">Widerstand — niedriger ist besser</h4>
+          <div class="bar-row win">
+            <div class="head"><span class="name"><svg style="width:15px;height:15px;color:var(--ok-text)"><use href="#i-check-circle"/></svg> Leipzig <span class="win-badge"><svg><use href="#i-trophy"/></svg> geringster</span></span><span class="pct num">Ø 1,4</span></div>
+            <div class="track"><div class="fill" style="width:14%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="head"><span class="name">Berlin</span><span class="pct num">Ø 3,8</span></div>
+            <div class="track"><div class="fill" style="width:38%"></div></div>
+          </div>
+          <p class="hint">Balken = Ø-Widerstand auf der 0–10-Skala. Kurz = wenig Widerstand.</p>
+
+          <h4 class="doc-h4" style="margin-top:18px">Konsent</h4>
+          <div style="margin-bottom:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><span class="t-h3">Leitlinie A</span><span class="chip chip--ok"><svg><use href="#i-check"/></svg> Angenommen</span></div>
+            <div class="kbar"><span class="s-ok" style="width:80%"></span><span class="s-warn" style="width:20%"></span></div>
+            <div class="klegend"><span><i style="background:var(--ok-solid)"></i>16 Zustimmung</span><span><i style="background:var(--warn-solid)"></i>4 Bedenken</span><span><i style="background:var(--bad-solid)"></i>0 Einspruch</span></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><span class="t-h3">Leitlinie B</span><span class="chip chip--bad"><svg><use href="#i-block"/></svg> Blockiert</span></div>
+            <div class="kbar"><span class="s-ok" style="width:60%"></span><span class="s-warn" style="width:25%"></span><span class="s-bad" style="width:15%"></span></div>
+            <div class="klegend"><span><i style="background:var(--ok-solid)"></i>12</span><span><i style="background:var(--warn-solid)"></i>5</span><span><i style="background:var(--bad-solid)"></i>3 Einspruch</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="why"><span class="tag">Warum</span><span><b>Konsistente Grammatik:</b> Balken normieren jetzt auf die <b>Gesamtstimmen</b> (nicht mehr „100 % = führend" neben echten Prozenten). Gewinner trägt <b>Häkchen-Icon + „Gewinner"-Wort + Farbe</b> — AA-fest, auch ohne Farbwahrnehmung lesbar. Widerstand &amp; Konsent bekommen erstmals eine Visualisierung (Balken bzw. Segmentbalken mit Legende). Prozente einheitlich mit Leerzeichen vor „%". Beteiligung heißt überall <b>„Mindestbeteiligung"</b> — dasselbe Wort wie im Erstellen-Formular (nicht „Quorum").</span></div>
+    <div class="darknote"><svg><use href="#i-moon"/></svg><div><b>Dark-Abweichung:</b> Balken-Grund <code class="tok">--color-background-darker</code> #2c2c2c, Füllung Primär #2277b8, Gewinner-Füllung <code class="tok">--ok-solid</code> #3a9d4e. Konsent-Segmente behalten solide Statusflächen (ok/warn/bad), die Legenden-Punkte spiegeln dieselben Tokens — Screenreader-Werte stehen zusätzlich als Text (<code class="tok">16 Zustimmung</code>), nie nur im Balken.</div></div>
+  </section>
+
+  <!-- ================================================================= -->
+  <!-- 5 · DELTAS                                                         -->
+  <!-- ================================================================= -->
+  <section id="deltas" class="block" data-od-id="section-deltas">
+    <p class="eyebrow">Teil 3 · Delta zum Designsystem</p>
+    <h2 class="sec-h2">Übrige Screens — als Delta</h2>
+    <p class="sec-desc">Diese Flächen erben alle Bausteine von oben. Hier steht nur, <b>was sich ändert</b> gegenüber dem Ist-Zustand — nicht die volle Ausführung.</p>
+
+    <div class="grid g2">
+      <!-- Detail / Owner -->
+      <div class="canvas" data-od-id="delta-detail">
+        <h3 class="t-h2" style="margin-bottom:10px">Detail &amp; Owner-Aktionen (§4.2)</h3>
+        <div class="notice notice--neutral" style="margin-bottom:10px"><svg class="ico"><use href="#i-info"/></svg><div><b>Du bist nicht stimmberechtigt</b>Neutraler Info-Ton — kein Amber-Alarm mehr.</div></div>
+        <div style="border-top:1px solid var(--color-border);padding-top:12px">
+          <p class="t-sm" style="display:flex;align-items:center;gap:6px;margin:0 0 8px"><svg style="width:14px;height:14px"><use href="#i-users"/></svg> Als Ersteller:in</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn--danger"><svg><use href="#i-lock"/></svg> Abstimmung schließen</button>
+            <button class="btn btn--secondary">Bearbeiten</button>
+          </div>
+          <p class="hint">§7 · Löschen <span class="assume" style="padding:2px 8px"><svg><use href="#i-alert"/></svg> Annahme: separat</span> — falls gewünscht, als destruktive Aktion mit eigener Bestätigung; sonst weglassen.</p>
+        </div>
+        <div class="why"><span class="tag">Warum</span><span>„Schließen" ist jetzt eine <b>sichtbare, eigene Owner-Aktion</b> (Outline-Danger, ≥44&nbsp;px) statt schwacher Textlink — mit ernster Bestätigung. Nur <b>ein</b> „Ergebnisse verborgen"-Hinweis (Notice oben), nicht zwei. Kopf mit Titel/Status/Frist bricht am Handy sauber.</span></div>
+      </div>
+
+      <!-- Erstellen -->
+      <div class="canvas" data-od-id="delta-erstellen">
+        <h3 class="t-h2" style="margin-bottom:10px">Abstimmung erstellen (§4.4)</h3>
+        <div class="field"><label for="dm">Abstimmungsmodus</label>
+          <div class="select-wrap"><select class="input" id="dm"><option>Widerstandsabfrage</option></select><svg><use href="#i-chevron"/></svg></div>
+          <p class="hint"><svg style="width:13px;height:13px;vertical-align:-2px;color:var(--info-text)"><use href="#i-info"/></svg> Pro Option Widerstand 0–10 vergeben; geringster Durchschnitt gewinnt.</p>
+        </div>
+        <div class="field"><label for="dth">Höchster erlaubter Ø-Widerstand</label>
+          <input class="input" id="dth" type="number" value="5" min="0" max="10">
+          <p class="hint"><span class="assume" style="padding:2px 8px"><svg><use href="#i-alert"/></svg> §7</span> Skala 0–10 — identisch zur Stimmabgabe (nicht mehr 0–100).</p>
+        </div>
+        <div class="field"><label for="ddate">Frist (optional)</label>
+          <div class="select-wrap"><input class="input" id="ddate" type="datetime-local"><svg><use href="#i-calendar"/></svg></div>
+        </div>
+        <button class="btn btn--primary" disabled>Erstellen</button>
+        <p class="hint" style="color:var(--warn-text)"><svg style="width:13px;height:13px;vertical-align:-2px"><use href="#i-alert"/></svg> Noch nicht möglich: Bitte gib einen Titel ein und füge mindestens 2 Optionen hinzu.</p>
+        <div class="why"><span class="tag">Warum</span><span><b>Erklärzeile</b> unter dem Modus (folgenreichste Entscheidung nicht mehr blind). <b>Ein NC-Feld-Look</b> auch für Datum/Select (gleiche Höhe/Rundung/Fokusring). Deaktivierter CTA <b>nennt den Grund</b>. Skala 0–10 statt 0–100. „Wahlberechtigte" statt „Wähler".</span></div>
+      </div>
+
+      <!-- Admin -->
+      <div class="canvas" data-od-id="delta-admin">
+        <h3 class="t-h2" style="margin-bottom:10px">Admin — transientes Speicher-Feedback (§4.6)</h3>
+        <div class="spec" style="gap:10px;justify-content:flex-start">
+          <span class="chip chip--neutral"><svg style="animation:sh 1s linear infinite"><use href="#i-spinner"/></svg> Wird gespeichert…</span>
+          <span class="chip chip--ok"><svg><use href="#i-check"/></svg> Gespeichert</span>
+          <span class="chip chip--bad"><svg><use href="#i-alert"/></svg> Fehler — erneut versuchen</span>
+        </div>
+        <p class="caption">„Gespeichert" blendet nach ~2&nbsp;s aus (respektiert <code class="tok">prefers-reduced-motion</code>: hartes Ein/Aus statt Fade).</p>
+        <div class="why"><span class="tag">Warum</span><span>„Gespeichert." verschwand nie und wirkte wie feste Beschriftung. Drei klare, <b>transiente</b> Zustände (wird gespeichert / gespeichert / Fehler) ersetzen die unscheinbare Statuszeile.</span></div>
+      </div>
+
+      <!-- Empty / Error -->
+      <div class="canvas" data-od-id="delta-empty">
+        <h3 class="t-h2" style="margin-bottom:10px">Rand- &amp; Leerzustände (§4.7)</h3>
+        <div class="notice notice--neutral" style="margin-bottom:10px"><svg class="ico"><use href="#i-lock"/></svg><div><b>Kein Zugriff auf Himitsu</b>Diese App ist für dein Konto nicht freigegeben. <a href="#" style="color:var(--color-primary)">Zurück zur Nextcloud-Startseite</a></div></div>
+        <div class="notice notice--neutral" style="margin-bottom:10px"><svg class="ico"><use href="#i-info"/></svg><div><b>Abstimmung nicht gefunden</b>Diese Abstimmung existiert nicht, oder du hast keinen Zugriff darauf.</div></div>
+        <div style="text-align:center;padding:14px;border:1px dashed var(--color-border-dark);border-radius:8px">
+          <svg style="width:34px;height:34px;color:var(--color-text-maxcontrast)"><use href="#i-ballot"/></svg>
+          <p class="t-h3" style="margin:8px 0 4px">Noch keine Abstimmungen</p>
+          <p class="t-sm" style="margin:0 0 12px">Starte die erste geheime Abstimmung für dein Team.</p>
+          <button class="btn btn--primary"><svg><use href="#i-plus"/></svg> Abstimmung starten</button>
+        </div>
+        <div class="why"><span class="tag">Warum</span><span>„Kein Zugriff" ist keine Sackgasse mehr (Icon + Weg zurück). Der Satzanfang-Bug „<b>Sie</b> existiert nicht…" ist zu „<b>Diese Abstimmung</b> existiert nicht…" korrigiert. Empty-State mit <b>einem</b> CTA (nicht doppelt).</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================= -->
+  <!-- 6 · MICROCOPY                                                      -->
+  <!-- ================================================================= -->
+  <section id="copy" class="block" data-od-id="section-copy">
+    <p class="eyebrow">Teil 4 · Microcopy</p>
+    <h2 class="sec-h2">Microcopy — Deutsch, Du, geschlechtergerecht</h2>
+    <p class="sec-desc">Handlungsorientierte Verben, Fachbegriffe erklärt, keine „Sie/Du"-Brüche.</p>
+    <div class="canvas">
+      <table class="copy">
+        <thead><tr><th style="width:22%">Kontext</th><th style="width:39%">Vorher (Ist)</th><th style="width:39%">Nachher</th></tr></thead>
+        <tbody>
+          <tr><td>Haupt-CTA</td><td class="old">Neue Abstimmung</td><td class="new">Abstimmung starten</td></tr>
+          <tr><td>Frist (Liste)</td><td class="old">Frist: 30.7.2026, 23:19:00</td><td class="new">Schließt in 2 Tagen · 30.7.</td></tr>
+          <tr><td>Nicht wählbar</td><td class="old">Amber-Warnblock „nicht wahlberechtigt"</td><td class="new">Neutral: „Du bist hier nicht stimmberechtigt — das ist kein Fehler."</td></tr>
+          <tr><td>Widerstand</td><td class="old">(nur Regler 0–10, keine Regel)</td><td class="new">„0 = kein Widerstand · 10 = Veto. Geringster Durchschnitt gewinnt."</td></tr>
+          <tr><td>Konsent</td><td class="old">(nur Dropdown)</td><td class="new">„Ein einziger Einspruch blockiert die Option."</td></tr>
+          <tr><td>Mehrfachauswahl</td><td class="old">Wähler dürfen bis zu 2 … (mindestens 2)</td><td class="new">Du kannst bis zu 2 Optionen wählen · 2 / 2 gewählt</td></tr>
+          <tr><td>CTA deaktiviert</td><td class="old">Erstellen (grau, ohne Grund)</td><td class="new">„Bitte gib einen Titel ein und füge mind. 2 Optionen hinzu."</td></tr>
+          <tr><td>Rollenwort</td><td class="old">Wähler</td><td class="new">Wahlberechtigte</td></tr>
+          <tr><td>Nicht gefunden</td><td class="old">Sie existiert nicht oder du hast keinen Zugriff…</td><td class="new">Diese Abstimmung existiert nicht, oder du hast keinen Zugriff darauf.</td></tr>
+          <tr><td>Admin-Save</td><td class="old">Gespeichert. (bleibt stehen)</td><td class="new">Wird gespeichert… → Gespeichert (blendet aus)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p><b>Annahmen (§7), sichtbar &amp; revidierbar:</b> Widerstands-Skala einheitlich <b>0–10</b> · Frist <b>relativ + absolut</b>. Offen gelassen für die Entwickler-Session: Löschen-Aktion (Muster vorbereitet) und Default-Erzwingung (hier: erzwingen <i>und</i> im Dialog zusammenfassen).</p>
+    <p>Alle Farben stammen aus NC-Theme-Variablen (Light + Dark oben umschaltbar) · Kontraste ≥ 4,5:1 · Touch-Ziele ≥ 44&nbsp;px · Status nie allein über Farbe · <code class="tok">prefers-reduced-motion</code> berücksichtigt.</p>
+  </footer>
+</main>
+
+<script>
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  document.getElementById('t-light').setAttribute('aria-pressed', t==='light');
+  document.getElementById('t-dark').setAttribute('aria-pressed', t==='dark');
+  try{localStorage.setItem('sv-theme',t)}catch(e){}
+}
+try{var s=localStorage.getItem('sv-theme'); if(s) setTheme(s);}catch(e){}
+</script>
+</body>
+</html>

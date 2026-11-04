@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Himitsu — Abstimmung anlegen (Vorschlag)</title>
+<style>
+:root{
+  --doc-bg:#eceef1; --doc-panel:#f6f7f9; --doc-fg:#1d2733; --doc-muted:#5a6472;
+  --doc-border:#d9dde3; --doc-accent:#0069a8; --doc-code:#e7ebf0;
+  --color-main-background:#ffffff; --color-main-text:#1c1c1c;
+  --color-text-maxcontrast:#666a70; --color-background-hover:#f1f2f4;
+  --color-background-dark:#ededf0; --color-background-darker:#dcdfe4;
+  --color-border:#e2e4e8; --color-border-dark:#cfd3da;
+  --color-primary:#0069a8; --color-primary-element:#0069a8;
+  --color-primary-element-hover:#005688; --color-primary-element-text:#ffffff;
+  --color-primary-element-light:#e0eef7;
+  --ok-text:#1f7a34;--ok-bg:#e6f4ea;--ok-line:#8ecf9c;--ok-solid:#2e8b40;
+  --warn-text:#8a5a00;--warn-bg:#fdf2dd;--warn-line:#e2b768;--warn-solid:#c07d0a;
+  --bad-text:#b52a20;--bad-bg:#fbe9e7;--bad-line:#e39b93;--bad-solid:#c8352b;
+  --info-text:#0069a8;--info-bg:#e6f1f9;--info-line:#9cc6e6;
+  --radius:8px;--radius-lg:12px;--radius-pill:999px;
+  --shadow:0 2px 8px rgba(30,40,60,.10),0 1px 2px rgba(30,40,60,.08);
+  --shadow-lg:0 12px 40px rgba(20,30,50,.22);
+  --font:-apple-system,"Segoe UI",Roboto,Oxygen,Cantarell,"Noto Sans",Ubuntu,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+  --fs-page:21px;--fs-h2:17px;--fs-h3:15px;--fs-body:14px;--fs-sm:13px;--fs-chip:12px;
+}
+[data-theme="dark"]{
+  --doc-bg:#0c0d0f;--doc-panel:#141618;--doc-fg:#e7eaee;--doc-muted:#9aa2ae;
+  --doc-border:#26292e;--doc-accent:#5cb4ec;--doc-code:#1b1e22;
+  --color-main-background:#181818;--color-main-text:#e9e9ea;
+  --color-text-maxcontrast:#9ca0a6;--color-background-hover:#262626;
+  --color-background-dark:#202020;--color-background-darker:#2c2c2c;
+  --color-border:#333537;--color-border-dark:#454749;
+  --color-primary:#4db0ea;--color-primary-element:#2277b8;
+  --color-primary-element-hover:#3187c9;--color-primary-element-text:#ffffff;
+  --color-primary-element-light:#16303f;
+  --ok-text:#67d07d;--ok-bg:#152a1b;--ok-line:#2f6b3d;--ok-solid:#3a9d4e;
+  --warn-text:#e6b352;--warn-bg:#2c2410;--warn-line:#6b5824;--warn-solid:#c9922a;
+  --bad-text:#f0857b;--bad-bg:#301715;--bad-line:#7a3a34;--bad-solid:#d1483d;
+  --info-text:#5cb4ec;--info-bg:#12222e;--info-line:#2c5876;
+  --shadow:0 2px 10px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.4);
+  --shadow-lg:0 16px 48px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--doc-bg);color:var(--doc-fg);font:400 var(--fs-body)/1.55 var(--font);-webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.docbar{position:sticky;top:0;z-index:50;display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 24px;background:var(--doc-panel);border-bottom:1px solid var(--doc-border)}
+.docbar .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.docbar .brand svg{width:26px;height:26px;color:var(--doc-accent)}
+.docbar .spacer{flex:1}
+.themeswitch{display:inline-flex;background:var(--doc-code);border:1px solid var(--doc-border);border-radius:var(--radius-pill);padding:3px}
+.themeswitch button{min-height:36px;border:0;background:transparent;color:var(--doc-muted);font:600 13px var(--font);padding:0 14px;border-radius:var(--radius-pill);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.themeswitch button[aria-pressed="true"]{background:var(--color-main-background);color:var(--doc-fg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.themeswitch svg{width:15px;height:15px}
+main{max-width:1180px;margin:0 auto;padding:32px 24px 96px}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--doc-accent)}
+.doc-h1{font-size:28px;font-weight:800;letter-spacing:-.3px;margin:8px 0 6px}
+.doc-lede{color:var(--doc-muted);font-size:15px;max-width:74ch;margin:0 0 8px}
+.assume{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--font);color:var(--warn-text);background:var(--warn-bg);border:1px dashed var(--warn-line);border-radius:var(--radius-pill);padding:4px 10px}
+.assume svg{width:13px;height:13px}
+.why{display:flex;gap:10px;margin:16px 0 0;padding:12px 14px;background:var(--doc-panel);border:1px solid var(--doc-border);border-left:3px solid var(--doc-accent);border-radius:var(--radius);font-size:13px}
+.why .tag{flex:none;font:600 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--doc-accent)}
+.why b{color:var(--doc-fg)}
+code.tok{font:12px/1.5 var(--mono);background:var(--doc-code);border:1px solid var(--doc-border);border-radius:5px;padding:1px 6px;color:var(--doc-fg)}
+.darknote{display:flex;gap:8px;margin-top:16px;font-size:13px;color:var(--doc-muted);background:var(--doc-panel);border:1px solid var(--doc-border);border-radius:var(--radius);padding:10px 12px}
+.darknote svg{width:16px;height:16px;flex:none;color:var(--doc-accent);margin-top:2px}
+
+/* NC-Komponenten */
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 var(--fs-chip)/1 var(--font);padding:5px 10px;border-radius:var(--radius-pill);border:1px solid transparent;white-space:nowrap;min-height:24px}
+.chip svg{width:13px;height:13px;flex:none}
+.chip--neutral{background:var(--color-background-dark);color:var(--color-text-maxcontrast);border-color:var(--color-border)}
+.chip--accent{background:var(--color-primary-element-light);color:var(--color-primary);border-color:transparent}
+.chip--ok{background:var(--ok-bg);color:var(--ok-text);border-color:var(--ok-line)}
+.chip--warn{background:var(--warn-bg);color:var(--warn-text);border-color:var(--warn-line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:var(--radius);font:600 14px var(--font);cursor:pointer;border:1px solid transparent;transition:background .12s,border-color .12s;text-decoration:none}
+.btn svg{width:18px;height:18px}
+.btn--primary{background:var(--color-primary-element);color:var(--color-primary-element-text);box-shadow:var(--shadow)}
+.btn--primary:hover{background:var(--color-primary-element-hover)}
+.btn--secondary{background:var(--color-main-background);color:var(--color-main-text);border-color:var(--color-border-dark)}
+.btn--secondary:hover{background:var(--color-background-hover)}
+.btn--tertiary{background:transparent;color:var(--color-primary);padding:0 12px}
+.btn--tertiary:hover{background:var(--color-primary-element-light)}
+.btn--block{width:100%}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;box-shadow:none}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:var(--radius);border:1px solid var(--color-border);background:var(--color-main-background);color:var(--color-main-text);cursor:pointer}
+.iconbtn:hover{background:var(--color-background-hover)}
+.iconbtn svg{width:18px;height:18px}
+.iconbtn.drag{cursor:grab;border-style:dashed;color:var(--color-text-maxcontrast)}
+.iconbtn[disabled]{opacity:.4;cursor:not-allowed}
+.notice{display:flex;gap:12px;padding:12px 14px;border-radius:var(--radius);border:1px solid;font-size:var(--fs-body)}
+.notice .ico{flex:none;width:20px;height:20px;margin-top:1px}
+.notice b{display:block;margin-bottom:2px}
+.notice--info{background:var(--info-bg);border-color:var(--info-line);color:var(--color-main-text)}
+.notice--info .ico{color:var(--info-text)}
+.notice--neutral{background:var(--color-background-dark);border-color:var(--color-border);color:var(--color-main-text)}
+.notice--neutral .ico{color:var(--color-text-maxcontrast)}
+
+/* Felder */
+.field{display:block;margin-bottom:16px}
+.field>label,.flabel{display:block;font-size:var(--fs-sm);font-weight:600;margin-bottom:6px}
+.req{color:var(--bad-text)}
+.input,select.input{width:100%;min-height:44px;padding:0 12px;font:400 15px var(--font);color:var(--color-main-text);background:var(--color-main-background);border:1px solid var(--color-border-dark);border-radius:var(--radius);appearance:none}
+textarea.input{padding:10px 12px;min-height:76px;resize:vertical;line-height:1.5}
+.input:focus,select.input:focus{outline:2px solid var(--color-primary);outline-offset:1px;border-color:var(--color-primary)}
+.input::placeholder{color:var(--color-text-maxcontrast)}
+.select-wrap{position:relative}
+.select-wrap>svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;pointer-events:none;color:var(--color-text-maxcontrast)}
+.hint{font-size:12px;color:var(--color-text-maxcontrast);margin-top:6px}
+.hint.warn{color:var(--warn-text)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:520px){.row2{grid-template-columns:1fr}}
+
+/* Modus-Auswahlkarten */
+.modegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:640px){.modegrid{grid-template-columns:1fr}}
+.mode-card{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid var(--color-border-dark);border-radius:var(--radius);cursor:pointer;background:var(--color-main-background);min-height:44px;transition:border-color .12s,background .12s}
+.mode-card:hover{background:var(--color-background-hover)}
+.mode-card input{margin:2px 0 0;width:18px;height:18px;accent-color:var(--color-primary-element);flex:none}
+.mode-card .mt{font-size:14px;font-weight:600;line-height:1.3}
+.mode-card .md{font-size:12px;color:var(--color-text-maxcontrast);margin-top:2px}
+.mode-card:has(input:checked){border-color:var(--color-primary);box-shadow:0 0 0 1px var(--color-primary) inset;background:var(--color-primary-element-light)}
+.mode-card:has(input:focus-visible){outline:2px solid var(--color-primary);outline-offset:2px}
+.group-label{font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--color-text-maxcontrast);margin:14px 0 6px}
+
+/* Toggle */
+.toggle{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--color-border);border-radius:var(--radius);background:var(--color-background-dark)}
+.switch{position:relative;flex:none;width:44px;height:26px;border-radius:var(--radius-pill);background:var(--color-border-dark);border:0;cursor:pointer;transition:background .15s;margin-top:2px}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.switch[aria-checked="true"]{background:var(--color-primary-element)}
+.switch[aria-checked="true"]::after{transform:translateX(18px)}
+.toggle .tl{font-size:14px;font-weight:600}
+.toggle .td{font-size:12px;color:var(--color-text-maxcontrast);margin-top:2px}
+
+/* Optionen */
+.opt-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.opt-row .input{flex:1}
+.opt-row.dragging{opacity:.55;outline:2px dashed var(--color-primary);outline-offset:2px;border-radius:var(--radius)}
+.opt-row .drag{touch-action:none}
+.mode-extra{display:none}
+.mode-extra.on{display:block}
+
+/* Frist Schnellwahl */
+.quickset{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.quickset button{min-height:44px;padding:0 14px;border-radius:var(--radius-pill);border:1px solid var(--color-border-dark);background:var(--color-main-background);color:var(--color-main-text);font:600 12px var(--font);cursor:pointer}
+.quickset button:hover{background:var(--color-background-hover)}
+.deadline-preview{margin-top:8px;font-size:13px;display:flex;align-items:center;gap:6px;color:var(--color-primary)}
+.deadline-preview svg{width:15px;height:15px}
+
+/* Stepper */
+.stepper{display:flex;align-items:center;margin-bottom:22px}
+.step{display:flex;align-items:center;gap:9px;background:none;border:0;padding:2px;cursor:default;font:inherit;color:inherit}
+.step[data-clickable="1"]{cursor:pointer}
+.step .num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 13px var(--mono);background:var(--color-background-dark);color:var(--color-text-maxcontrast);border:1px solid var(--color-border-dark);flex:none}
+.step .num svg{width:15px;height:15px}
+.step .stitle{font-size:13px;font-weight:600;color:var(--color-text-maxcontrast);white-space:nowrap}
+.step.active .num{background:var(--color-primary-element);color:var(--color-primary-element-text);border-color:transparent}
+.step.active .stitle,.step.done .stitle{color:var(--color-main-text)}
+.step.done .num{background:var(--ok-bg);color:var(--ok-text);border-color:var(--ok-line)}
+.step-line{flex:1;height:2px;background:var(--color-border);margin:0 12px;min-width:16px}
+.step-line.done{background:var(--ok-line)}
+@media (max-width:560px){.step .stitle{display:none}.step-line{margin:0 8px}}
+
+/* Wizard-Panels + Fußnavigation */
+.wizpanel{display:none}
+.wizpanel.on{display:block}
+.wizfoot{display:flex;justify-content:space-between;gap:10px;margin-top:22px;padding-top:16px;border-top:1px solid var(--color-border);flex-wrap:wrap}
+.step-h{font-size:var(--fs-h2);font-weight:700;margin:0 0 4px}
+.step-sub{font-size:13px;color:var(--color-text-maxcontrast);margin:0 0 16px}
+
+/* Vorschau-Rendering (echte Ballot-Muster) */
+.preview{border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:18px;background:var(--color-background-dark)}
+.preview .pv-title{font-size:18px;font-weight:700;margin:0 0 2px}
+.opt{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--color-border);border-radius:var(--radius);background:var(--color-main-background);min-height:52px}
+.opt+.opt{margin-top:8px}
+.opt .dotc{width:20px;height:20px;border:2px solid var(--color-border-dark);flex:none}
+.opt .dotc.radio{border-radius:50%}
+.opt .dotc.box{border-radius:5px}
+.opt .lbl{flex:1;font-size:14px}
+.opt .rank{width:26px;height:26px;border-radius:50%;background:var(--color-primary-element-light);color:var(--color-primary);font:600 13px var(--mono);display:grid;place-items:center;flex:none}
+.slider-opt{padding:12px 14px;border:1px solid var(--color-border);border-radius:var(--radius);background:var(--color-main-background)}
+.slider-opt+.slider-opt{margin-top:8px}
+.slider-opt .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.slider-opt .top .name{font-size:14px;font-weight:600}
+.slider-opt .top .val{font:600 13px var(--mono);color:var(--color-primary);background:var(--color-primary-element-light);border-radius:var(--radius-pill);padding:3px 9px}
+.range{width:100%;accent-color:var(--color-primary-element);height:26px}
+.legend{font-size:12px;color:var(--color-text-maxcontrast);margin-top:4px}
+.seg{display:flex;background:var(--color-background-dark);border:1px solid var(--color-border);border-radius:var(--radius);padding:3px;gap:3px}
+.seg span{flex:1;text-align:center;min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--color-text-maxcontrast);font:600 12px var(--font);border-radius:6px}
+.seg span svg{width:13px;height:13px}
+.seg span.on{background:var(--color-main-background);color:var(--color-main-text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.summary{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px;margin-top:2px}
+.summary dt{color:var(--color-text-maxcontrast)}
+.summary dd{margin:0;font-weight:600;text-align:right}
+
+/* Layout */
+.card-form{background:var(--color-main-background);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:22px;box-shadow:var(--shadow);max-width:720px}
+fieldset{border:0;margin:0 0 16px;padding:0}
+legend{font-size:var(--fs-sm);font-weight:600;margin-bottom:6px;padding:0}
+
+/* Device-Rahmen */
+.mockrow{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;margin-top:8px}
+.device{background:var(--color-main-background);border:1px solid var(--doc-border);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.device .bar{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--color-background-dark);border-bottom:1px solid var(--color-border)}
+.device .bar i{width:9px;height:9px;border-radius:50%;background:var(--color-border-dark);display:block}
+.device .bar .lab{margin-left:8px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-maxcontrast)}
+.device .view{padding:18px;overflow:auto}
+.device--mobile{flex:0 0 375px;max-width:100%}
+.device--mobile .view{width:375px;padding:14px;position:relative}
+@media (max-width:820px){.device--mobile{flex:1 1 100%}.device--mobile .view{width:100%}}
+.t-page{font-size:var(--fs-page);font-weight:700;margin:0}
+.t-sm{font-size:var(--fs-sm);color:var(--color-text-maxcontrast)}
+.mbar{position:sticky;bottom:0;margin:14px -14px -14px;padding:12px 14px;background:var(--color-main-background);border-top:1px solid var(--color-border);display:flex;gap:8px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></symbol>
+ <symbol id="i-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+ <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M8 7l1 12h6l1-12"/></symbol>
+ <symbol id="i-drag" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></symbol>
+ <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M18 13l-6 6-6-6"/></symbol>
+ <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></symbol>
+ <symbol id="i-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></symbol>
+ <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></symbol>
+ <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.5a3 3 0 0 1 0 5.6M17 14.4A5.5 5.5 0 0 1 20.5 19"/></symbol>
+ <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 6.2A9 9 0 0 1 21 12c-.6 1.1-1.5 2.3-2.6 3.2M6.3 6.4A9.7 9.7 0 0 0 3 12c1.6 3 4.9 5 9 5 1.2 0 2.3-.2 3.3-.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+ <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></symbol>
+ <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+ <symbol id="i-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 12l2.5 2.5L16 9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<header class="docbar">
+  <span class="brand"><svg><use href="#i-logo"/></svg> Himitsu · Abstimmung anlegen</span>
+  <div class="spacer"></div>
+  <div class="themeswitch" role="group" aria-label="Theme umschalten">
+    <button id="t-light" aria-pressed="true" onclick="setTheme('light')"><svg><use href="#i-sun"/></svg> Light</button>
+    <button id="t-dark" aria-pressed="false" onclick="setTheme('dark')"><svg><use href="#i-moon"/></svg> Dark</button>
+  </div>
+</header>
+
+<main>
+  <p class="eyebrow">Ergänzung zum Designsystem · §4.4</p>
+  <h1 class="doc-h1">Neue Abstimmung anlegen — geführter 3-Schritt-Flow</h1>
+  <p class="doc-lede">Statt einem langen Formular: <b>Eckdaten → Optionen → Vorschau</b>. Die Optionen bekommen einen eigenen Schritt, und vor dem Erstellen zeigt die <b>Live-Vorschau</b>, wie die Wahlberechtigten die Abstimmung im gewählten Verfahren sehen — plus eine Zusammenfassung aller Einstellungen. Das Desktop-Formular unten ist voll bedienbar: durchklicken, Modus wechseln, Vorschau prüfen.</p>
+  <p style="margin:10px 0 0"><span class="assume"><svg><use href="#i-alert"/></svg> Annahme §7 · Widerstand-Schwelle als Skala 0–10 (identisch zur Stimmabgabe)</span></p>
+
+  <!-- ============ DESKTOP WIZARD (interaktiv) ============ -->
+  <section style="margin-top:26px" data-od-id="section-wizard-desktop">
+    <div class="device" style="width:100%">
+      <div class="bar"><i></i><i></i><i></i><span class="lab">Desktop · interaktiv</span></div>
+      <div class="view">
+        <a class="btn btn--tertiary" style="padding-left:0" href="#"><svg style="transform:rotate(90deg)"><use href="#i-chevron"/></svg> Alle Abstimmungen</a>
+        <h2 class="t-page" style="margin:4px 0 2px">Neue Abstimmung</h2>
+        <p class="t-sm" style="margin:0 0 18px">Anonym &amp; verbindlich — Stimmen werden pseudonymisiert gespeichert (Token statt Name).</p>
+
+        <div class="card-form">
+          <!-- Stepper -->
+          <nav class="stepper" aria-label="Fortschritt" id="stepper">
+            <button class="step active" id="st1" onclick="goStep(1)"><span class="num" id="sn1">1</span><span class="stitle">Eckdaten</span></button>
+            <span class="step-line" id="sl1"></span>
+            <button class="step" id="st2" onclick="goStep(2)"><span class="num" id="sn2">2</span><span class="stitle">Optionen</span></button>
+            <span class="step-line" id="sl2"></span>
+            <button class="step" id="st3" onclick="goStep(3)"><span class="num" id="sn3">3</span><span class="stitle">Vorschau</span></button>
+          </nav>
+
+          <!-- SCHRITT 1 · ECKDATEN -->
+          <div class="wizpanel on" id="panel1" role="group" aria-label="Schritt 1: Eckdaten">
+            <h3 class="step-h" tabindex="-1" id="h1">Eckdaten</h3>
+            <p class="step-sub">Worum geht es, nach welchem Verfahren, wer stimmt ab?</p>
+            <div class="field">
+              <label for="f-title">Titel <span class="req" aria-hidden="true">*</span><span class="sr-only">Pflichtfeld</span></label>
+              <input class="input" id="f-title" placeholder="Worüber wird abgestimmt?" oninput="v1()">
+            </div>
+            <div class="field">
+              <label for="f-desc">Beschreibung <span class="t-sm" style="font-weight:400">(optional)</span></label>
+              <textarea class="input" id="f-desc" placeholder="Kontext, damit alle informiert entscheiden können."></textarea>
+            </div>
+            <fieldset>
+              <legend>Abstimmungsmodus <span class="req" aria-hidden="true">*</span></legend>
+              <p class="group-label">Mehrheitsentscheid</p>
+              <div class="modegrid">
+                <label class="mode-card"><input type="radio" name="mode" value="einfach" checked onchange="onMode()"><span><span class="mt">Einfache Mehrheit</span><span class="md">Die Option mit den meisten Stimmen gewinnt.</span></span></label>
+                <label class="mode-card"><input type="radio" name="mode" value="absolut" onchange="onMode()"><span><span class="mt">Absolute Mehrheit</span><span class="md">Mehr als 50 % der Stimmen nötig.</span></span></label>
+                <label class="mode-card"><input type="radio" name="mode" value="zwei" onchange="onMode()"><span><span class="mt">Zweidrittelmehrheit</span><span class="md">Mindestens 67 % der Stimmen nötig.</span></span></label>
+                <label class="mode-card"><input type="radio" name="mode" value="mehrfach" onchange="onMode()"><span><span class="mt">Mehrfachauswahl</span><span class="md">Mehrere Optionen gleichzeitig wählbar.</span></span></label>
+              </div>
+              <p class="group-label">Konsens &amp; Präferenz</p>
+              <div class="modegrid">
+                <label class="mode-card"><input type="radio" name="mode" value="widerstand" onchange="onMode()"><span><span class="mt">Widerstandsabfrage</span><span class="md">Widerstand 0–10 je Option; geringster Ø gewinnt.</span></span></label>
+                <label class="mode-card"><input type="radio" name="mode" value="konsent" onchange="onMode()"><span><span class="mt">Konsent</span><span class="md">Zustimmung / Bedenken / Einspruch — Einspruch blockiert.</span></span></label>
+                <label class="mode-card"><input type="radio" name="mode" value="rang" onchange="onMode()"><span><span class="mt">Rangfolge</span><span class="md">Optionen nach Präferenz sortieren (Instant-Runoff).</span></span></label>
+              </div>
+              <div class="notice notice--info" style="margin-top:12px"><svg class="ico"><use href="#i-info"/></svg><div><b id="mode-note-t">Einfache Mehrheit</b><span id="mode-note-d">Alle Wahlberechtigten wählen eine Option; die mit den meisten Stimmen gewinnt.</span></div></div>
+            </fieldset>
+            <div class="field mode-extra" id="extra-widerstand">
+              <label for="f-thresh">Höchster erlaubter Ø-Widerstand</label>
+              <input class="input" id="f-thresh" type="number" value="5" min="0" max="10" step="1">
+              <p class="hint"><span class="assume" style="padding:2px 8px"><svg><use href="#i-alert"/></svg> §7</span> Skala <b>0–10</b> — nicht mehr 0–100.</p>
+            </div>
+            <div class="field mode-extra" id="extra-mehrfach">
+              <label for="f-limit">Maximal wählbare Optionen</label>
+              <input class="input" id="f-limit" type="number" value="2" min="1">
+              <p class="hint">Wahlberechtigte dürfen bis zu dieser Anzahl ankreuzen (nicht: müssen so viele wählen).</p>
+            </div>
+            <div class="field">
+              <label for="f-team">Team <span class="req" aria-hidden="true">*</span></label>
+              <div class="select-wrap"><select class="input" id="f-team" onchange="v1()"><option value="">Gruppe oder Circle wählen…</option><option>Team Produkt</option><option>Vorstand</option><option>Alle Mitglieder</option></select><svg><use href="#i-users"/></svg></div>
+              <p class="hint">Nur Mitglieder dieses Teams sind wahlberechtigt und sehen die Abstimmung.</p>
+            </div>
+            <div class="row2">
+              <div class="field" style="margin-bottom:0">
+                <label for="f-min">Mindestbeteiligung</label>
+                <input class="input" id="f-min" type="number" value="0" min="0" max="100" step="5">
+                <p class="hint">In Prozent · 0 = keine Vorgabe.</p>
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label for="f-deadline">Frist <span class="t-sm" style="font-weight:400">(optional)</span></label>
+                <div class="select-wrap"><input class="input" id="f-deadline" type="datetime-local" onchange="onDeadline()"><svg><use href="#i-calendar"/></svg></div>
+                <div class="quickset" role="group" aria-label="Frist schnell setzen">
+                  <button type="button" onclick="quickDeadline(1)">In 24 Std.</button>
+                  <button type="button" onclick="quickDeadline(3)">In 3 Tagen</button>
+                  <button type="button" onclick="quickDeadline(7)">In 1 Woche</button>
+                </div>
+                <p class="deadline-preview" id="deadline-preview" hidden><svg><use href="#i-clock"/></svg><span></span></p>
+              </div>
+            </div>
+            <div class="field" style="margin:16px 0 0">
+              <div class="toggle">
+                <button class="switch" id="f-hide" role="switch" aria-checked="false" aria-labelledby="hide-l" onclick="toggleHide()"></button>
+                <div onclick="toggleHide()" style="cursor:pointer;flex:1"><span class="tl" id="hide-l">Ergebnisse erst nach Ende der Abstimmung zeigen</span><span class="td">Standardmäßig sehen Wahlberechtigte die Ergebnisse, sobald sie selbst abgestimmt haben.</span></div>
+              </div>
+            </div>
+            <div class="wizfoot">
+              <button class="btn btn--tertiary" style="padding-left:0">Abbrechen</button>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+                <button class="btn btn--primary" id="next1" onclick="next()" disabled>Weiter: Optionen <svg><use href="#i-arrow"/></svg></button>
+                <p class="hint warn" id="reason1" style="margin:0"><svg style="width:13px;height:13px;vertical-align:-2px"><use href="#i-alert"/></svg> Titel und Team sind nötig, um fortzufahren.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- SCHRITT 2 · OPTIONEN -->
+          <div class="wizpanel" id="panel2" role="group" aria-label="Schritt 2: Optionen">
+            <h3 class="step-h" tabindex="-1" id="h2">Optionen</h3>
+            <p class="step-sub" id="opt-sub">Worüber kann abgestimmt werden? Mindestens zwei Optionen.</p>
+            <fieldset style="margin-bottom:8px">
+              <div id="opts">
+                <div class="opt-row"><button type="button" class="iconbtn drag" aria-label="Option 1 verschieben" title="Ziehen oder mit den Pfeiltasten ↑ / ↓ sortieren"><svg><use href="#i-drag"/></svg></button><input class="input" placeholder="Option 1" aria-label="Option 1" oninput="v2()"><button class="iconbtn" type="button" aria-label="Option 1 entfernen" onclick="removeOpt(this)"><svg><use href="#i-trash"/></svg></button></div>
+                <div class="opt-row"><button type="button" class="iconbtn drag" aria-label="Option 2 verschieben" title="Ziehen oder mit den Pfeiltasten ↑ / ↓ sortieren"><svg><use href="#i-drag"/></svg></button><input class="input" placeholder="Option 2" aria-label="Option 2" oninput="v2()"><button class="iconbtn" type="button" aria-label="Option 2 entfernen" onclick="removeOpt(this)"><svg><use href="#i-trash"/></svg></button></div>
+              </div>
+              <button class="btn btn--secondary" type="button" style="margin-top:4px" onclick="addOpt()"><svg><use href="#i-plus"/></svg> Option hinzufügen</button>
+              <p class="hint" style="margin-top:10px;display:flex;align-items:center;gap:6px"><svg style="width:14px;height:14px;flex:none"><use href="#i-drag"/></svg> Reihenfolge ändern: am Griff ziehen — oder den Griff mit Tab anspringen und mit ↑ / ↓ verschieben.</p>
+            </fieldset>
+            <div class="notice notice--neutral" id="opt-hint" style="display:none"><svg class="ico"><use href="#i-info"/></svg><div><b>Griff zum Sortieren</b>Die Reihenfolge hier ist nur die Startanzeige — die Wahlberechtigten sortieren beim Abstimmen selbst.</div></div>
+            <div class="wizfoot">
+              <button class="btn btn--secondary" onclick="goStep(1)"><svg style="transform:rotate(180deg)"><use href="#i-arrow"/></svg> Zurück</button>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+                <button class="btn btn--primary" id="next2" onclick="next()" disabled>Weiter: Vorschau <svg><use href="#i-arrow"/></svg></button>
+                <p class="hint warn" id="reason2" style="margin:0"><svg style="width:13px;height:13px;vertical-align:-2px"><use href="#i-alert"/></svg> Mindestens 2 Optionen ausfüllen.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- SCHRITT 3 · VORSCHAU -->
+          <div class="wizpanel" id="panel3" role="group" aria-label="Schritt 3: Vorschau">
+            <h3 class="step-h" tabindex="-1" id="h3">Vorschau &amp; erstellen</h3>
+            <p class="step-sub">So sehen die Wahlberechtigten die Abstimmung. Passt alles?</p>
+            <div class="row2" style="align-items:start">
+              <div>
+                <p class="group-label" style="margin-top:0"><svg style="width:12px;height:12px;vertical-align:-1px"><use href="#i-eye"/></svg> Ansicht der Wahlberechtigten</p>
+                <p class="hint" style="margin:-4px 0 8px;display:flex;align-items:flex-start;gap:6px"><svg style="width:14px;height:14px;flex:none;margin-top:1px"><use href="#i-info"/></svg> Nur zur Kontrolle — es wird noch nichts gespeichert. Erst „Abstimmung erstellen" legt sie verbindlich an.</p>
+                <div class="preview" id="preview" aria-live="polite"></div>
+              </div>
+              <div>
+                <p class="group-label" style="margin-top:0">Zusammenfassung</p>
+                <div class="preview" style="background:var(--color-main-background)">
+                  <dl class="summary" id="summary"></dl>
+                </div>
+              </div>
+            </div>
+            <div class="wizfoot">
+              <button class="btn btn--secondary" onclick="goStep(2)"><svg style="transform:rotate(180deg)"><use href="#i-arrow"/></svg> Zurück</button>
+              <button class="btn btn--primary" id="create-btn" onclick="created()"><svg><use href="#i-check"/></svg> Abstimmung erstellen</button>
+            </div>
+            <div class="notice notice--info" id="created-msg" style="margin-top:14px;display:none"><svg class="ico"><use href="#i-check-circle"/></svg><div><b>Bereit</b>In der echten App würde die Abstimmung jetzt angelegt und du landest auf ihrer Detailseite. (Prototyp — keine Speicherung.)</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="why"><span class="tag">Warum</span><span><b>Kürzerer Bildschirm, klarer Fokus:</b> Die Optionsanlage liegt jetzt auf einem <b>eigenen Schritt</b> — Schritt 1 bleibt kompakt, egal wie viele Optionen später dazukommen. <b>Vorschau vor dem Erstellen</b> löst gleich zwei Brief-Punkte: sie macht das gewählte Verfahren greifbar (§4.4 „Modus blind") und zeigt die Ballot-Optik jedes der 7 Modi, bevor etwas Verbindliches entsteht. Der Stepper zeigt Fortschritt und lässt zu erledigten Schritten zurückspringen; „Weiter" ist erst frei, wenn der Schritt gültig ist — der Grund steht direkt daneben.</span></div>
+    <div class="darknote"><svg><use href="#i-moon"/></svg><div><b>Dark-Abweichung:</b> Stepper-Zahlen aktiv auf <code class="tok">--color-primary-element</code> #2277b8, erledigt auf <code class="tok">--ok-bg/-line</code>; die Vorschau-Fläche nutzt <code class="tok">--color-background-dark</code> #202020, die eingebetteten Ballot-Karten heben sich mit <code class="tok">--color-main-background</code> #181818 ab. Datumsdialog folgt <code class="tok">color-scheme</code>.</div></div>
+  </section>
+
+  <!-- ============ MOBILE ============ -->
+  <section style="margin-top:40px" data-od-id="section-wizard-mobile">
+    <p class="eyebrow">Schmale Variante</p>
+    <h2 class="doc-h1" style="font-size:22px">Mobile · 375&nbsp;px</h2>
+    <p class="doc-lede">Derselbe 3-Schritt-Flow: Stepper oben (Titel eingeklappt), je Schritt eine fokussierte Fläche, fixierte Weiter-/Erstellen-Leiste unten.</p>
+    <div class="mockrow">
+      <!-- Mobile Schritt 1 -->
+      <div class="device device--mobile">
+        <div class="bar"><i></i><i></i><i></i><span class="lab">Schritt 1 · Eckdaten</span></div>
+        <div class="view">
+          <nav class="stepper" aria-label="Fortschritt" style="margin-bottom:16px">
+            <span class="step active"><span class="num">1</span><span class="stitle">Eckdaten</span></span><span class="step-line"></span>
+            <span class="step"><span class="num">2</span></span><span class="step-line"></span>
+            <span class="step"><span class="num">3</span></span>
+          </nav>
+          <div class="field"><label class="flabel" for="m-title">Titel <span class="req">*</span></label><input class="input" id="m-title" placeholder="Worüber wird abgestimmt?"></div>
+          <fieldset>
+            <legend>Modus <span class="req">*</span></legend>
+            <label class="mode-card" style="margin-bottom:8px"><input type="radio" name="mmode" checked><span><span class="mt">Widerstandsabfrage</span><span class="md">Widerstand 0–10; geringster Ø gewinnt.</span></span></label>
+            <label class="mode-card"><input type="radio" name="mmode"><span><span class="mt">Konsent</span><span class="md">Einspruch blockiert.</span></span></label>
+          </fieldset>
+          <div class="field"><label class="flabel" for="m-team">Team <span class="req">*</span></label><div class="select-wrap"><select class="input" id="m-team"><option>Gruppe wählen…</option></select><svg><use href="#i-users"/></svg></div></div>
+          <div class="field" style="margin-bottom:0"><label class="flabel" for="m-dl">Frist</label><div class="select-wrap"><input class="input" id="m-dl" type="datetime-local"><svg><use href="#i-calendar"/></svg></div>
+            <div class="quickset"><button type="button">24 Std.</button><button type="button">3 Tage</button><button type="button">1 Woche</button></div>
+          </div>
+          <div class="mbar">
+            <button class="btn btn--tertiary" style="flex:0 0 auto">Abbrechen</button>
+            <button class="btn btn--primary" style="flex:1">Weiter <svg><use href="#i-arrow"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <!-- Mobile Schritt 3 -->
+      <div class="device device--mobile">
+        <div class="bar"><i></i><i></i><i></i><span class="lab">Schritt 3 · Vorschau</span></div>
+        <div class="view">
+          <nav class="stepper" aria-label="Fortschritt" style="margin-bottom:16px">
+            <span class="step done"><span class="num"><svg><use href="#i-check"/></svg></span></span><span class="step-line done"></span>
+            <span class="step done"><span class="num"><svg><use href="#i-check"/></svg></span></span><span class="step-line done"></span>
+            <span class="step active"><span class="num">3</span><span class="stitle">Vorschau</span></span>
+          </nav>
+          <p class="group-label" style="margin-top:0"><svg style="width:12px;height:12px;vertical-align:-1px"><use href="#i-eye"/></svg> Ansicht der Wahlberechtigten</p>
+          <p class="hint" style="margin:-4px 0 8px;display:flex;align-items:flex-start;gap:6px"><svg style="width:14px;height:14px;flex:none;margin-top:1px"><use href="#i-info"/></svg> Nur zur Kontrolle — es wird noch nichts gespeichert.</p>
+          <div class="preview">
+            <p class="pv-title">Wo treffen wir uns 2027?</p>
+            <div class="notice notice--info" style="margin:8px 0 12px;padding:8px 10px"><svg class="ico" style="width:16px;height:16px"><use href="#i-info"/></svg><div style="font-size:12px"><b style="margin-bottom:1px">Widerstandsabfrage</b>0 = kein Widerstand · 10 = Veto.</div></div>
+            <div class="slider-opt"><div class="top"><span class="name">Berlin</span><span class="val">0 / 10</span></div><input class="range" type="range" min="0" max="10" value="0" aria-label="Widerstand für Berlin (Vorschau)"><p class="legend">0 = kein Widerstand · 10 = Veto</p></div>
+            <div class="slider-opt"><div class="top"><span class="name">Leipzig</span><span class="val">0 / 10</span></div><input class="range" type="range" min="0" max="10" value="0" aria-label="Widerstand für Leipzig (Vorschau)"><p class="legend">0 = kein Widerstand · 10 = Veto</p></div>
+          </div>
+          <p class="group-label">Zusammenfassung</p>
+          <div class="preview" style="background:var(--color-main-background)">
+            <dl class="summary">
+              <dt>Modus</dt><dd>Widerstand</dd>
+              <dt>Team</dt><dd>Vorstand</dd>
+              <dt>Frist</dt><dd>in 5 Tagen · 19.7.</dd>
+              <dt>Optionen</dt><dd>2</dd>
+            </dl>
+          </div>
+          <div class="mbar">
+            <button class="btn btn--secondary" style="flex:0 0 auto"><svg style="transform:rotate(180deg)"><use href="#i-arrow"/></svg></button>
+            <button class="btn btn--primary" style="flex:1"><svg><use href="#i-check"/></svg> Erstellen</button>
+          </div>
+        </div>
+      </div>
+      <div style="flex:1 1 240px;min-width:220px">
+        <div class="why" style="margin-top:0"><span class="tag">Warum</span><span>Am Telefon zählt jeder Pixel: Ein Schritt pro Screen verhindert das endlose Scrollen. Die <b>Sticky-Leiste</b> hält Weiter/Erstellen erreichbar, die Vorschau bestätigt vor dem verbindlichen Anlegen, dass das richtige Verfahren gewählt ist.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <p class="why" style="margin-top:40px"><span class="tag">Bezug</span><span>Erbt alle Muster aus <b>himitsu-designsystem.html</b>. Ersetzt das frühere einseitige Erstellen-Formular durch den 3-Schritt-Flow mit Vorschau.</span></p>
+</main>
+
+<script>
+const MODES={
+ einfach:{t:'Einfache Mehrheit',d:'Alle Wahlberechtigten wählen eine Option; die mit den meisten Stimmen gewinnt.',short:'Einfache Mehrheit',kind:'radio'},
+ absolut:{t:'Absolute Mehrheit',d:'Angenommen, wenn eine Option mehr als 50 % aller abgegebenen Stimmen erhält.',short:'Absolute Mehrheit',kind:'radio'},
+ zwei:{t:'Zweidrittelmehrheit',d:'Angenommen, wenn eine Option mindestens 67 % aller Stimmen erhält.',short:'Zweidrittelmehrheit',kind:'radio'},
+ mehrfach:{t:'Mehrfachauswahl',d:'Wahlberechtigte dürfen mehrere Optionen ankreuzen (bis zum eingestellten Limit).',short:'Mehrfachauswahl',kind:'check',extra:'mehrfach'},
+ widerstand:{t:'Widerstandsabfrage',d:'Pro Option Widerstand 0 (kein) bis 10 (Veto) vergeben; der geringste Durchschnitt gewinnt.',short:'Widerstand',kind:'slider',extra:'widerstand'},
+ konsent:{t:'Konsent',d:'Je Option Zustimmung, Bedenken oder Einspruch. Ein einziger Einspruch blockiert die Option.',short:'Konsent',kind:'konsent'},
+ rang:{t:'Rangfolge',d:'Optionen nach Präferenz sortieren; per Instant-Runoff wird die mehrheitsfähigste ermittelt.',short:'Rangfolge',kind:'rang'}
+};
+let cur=1, unlocked=1;
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  document.documentElement.style.colorScheme=t==='dark'?'dark':'light';
+  document.getElementById('t-light').setAttribute('aria-pressed',t==='light');
+  document.getElementById('t-dark').setAttribute('aria-pressed',t==='dark');
+  try{localStorage.setItem('sv-theme',t)}catch(e){}
+}
+const mode=()=>document.querySelector('input[name=mode]:checked').value;
+function onMode(){
+  const m=MODES[mode()];
+  document.getElementById('mode-note-t').textContent=m.t;
+  document.getElementById('mode-note-d').textContent=m.d;
+  document.getElementById('extra-widerstand').classList.toggle('on',m.extra==='widerstand');
+  document.getElementById('extra-mehrfach').classList.toggle('on',m.extra==='mehrfach');
+  document.getElementById('opt-hint').style.display=(m.kind==='rang')?'flex':'none';
+}
+function toggleHide(){const b=document.getElementById('f-hide');b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true');}
+function addOpt(){
+  const wrap=document.getElementById('opts'), n=wrap.children.length+1;
+  const row=document.createElement('div'); row.className='opt-row';
+  row.innerHTML='<button type="button" class="iconbtn drag" aria-label="Option '+n+' verschieben" title="Ziehen oder mit den Pfeiltasten ↑ / ↓ sortieren"><svg><use href="#i-drag"/></svg></button>'+
+    '<input class="input" placeholder="Option '+n+'" aria-label="Option '+n+'" oninput="v2()">'+
+    '<button class="iconbtn" type="button" aria-label="Option '+n+' entfernen" onclick="removeOpt(this)"><svg><use href="#i-trash"/></svg></button>';
+  wrap.appendChild(row); wireRow(row); renumber(); row.querySelector('input').focus(); v2();
+}
+function removeOpt(btn){const wrap=document.getElementById('opts'); if(wrap.children.length<=2)return; btn.closest('.opt-row').remove(); renumber(); v2();}
+/* Optionen sortieren — Zeiger (Drag & Drop) und Tastatur (↑ / ↓) */
+let dragEl=null;
+function wireRow(r){
+  const h=r.querySelector('.drag');
+  h.addEventListener('mousedown',()=>{r.draggable=true;});
+  h.addEventListener('touchstart',()=>{r.draggable=true;},{passive:true});
+  h.addEventListener('keydown',e=>{
+    if(e.key==='ArrowUp'){e.preventDefault();moveRow(r,-1);}
+    else if(e.key==='ArrowDown'){e.preventDefault();moveRow(r,1);}
+  });
+  r.addEventListener('dragstart',e=>{dragEl=r;r.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','');}catch(x){}});
+  r.addEventListener('dragend',()=>{r.classList.remove('dragging');r.draggable=false;dragEl=null;renumber();v2();});
+}
+function initDnd(){
+  const c=document.getElementById('opts');
+  c.addEventListener('dragover',e=>{
+    if(!dragEl)return; e.preventDefault();
+    const after=afterEl(c,e.clientY);
+    if(after==null)c.appendChild(dragEl); else c.insertBefore(dragEl,after);
+  });
+  c.querySelectorAll('.opt-row').forEach(wireRow);
+}
+function afterEl(c,y){
+  const els=[...c.querySelectorAll('.opt-row:not(.dragging)')];
+  return els.reduce((closest,el)=>{
+    const box=el.getBoundingClientRect(), off=y-box.top-box.height/2;
+    return (off<0&&off>closest.offset)?{offset:off,element:el}:closest;
+  },{offset:-Infinity,element:null}).element;
+}
+function moveRow(r,dir){
+  const c=document.getElementById('opts');
+  if(dir<0&&r.previousElementSibling)c.insertBefore(r,r.previousElementSibling);
+  else if(dir>0&&r.nextElementSibling)c.insertBefore(r.nextElementSibling,r);
+  renumber(); v2(); r.querySelector('.drag').focus();
+}
+function renumber(){
+  [...document.querySelectorAll('#opts .opt-row')].forEach((r,i)=>{
+    const n=i+1, inp=r.querySelector('input'), h=r.querySelector('.drag'), rm=r.querySelector('button[onclick]');
+    inp.setAttribute('placeholder','Option '+n); inp.setAttribute('aria-label','Option '+n);
+    h.setAttribute('aria-label','Option '+n+' verschieben');
+    if(rm)rm.setAttribute('aria-label','Option '+n+' entfernen');
+  });
+}
+function quickDeadline(days){
+  const d=new Date(Date.now()+days*864e5), p=n=>String(n).padStart(2,'0');
+  document.getElementById('f-deadline').value=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  onDeadline();
+}
+function relAbs(v){
+  if(!v)return null;
+  const d=new Date(v), diff=d-Date.now(), day=864e5, h=36e5; let rel;
+  if(diff<0)rel='in der Vergangenheit'; else if(diff<h)rel='in unter 1 Std.';
+  else if(diff<day)rel='in '+Math.round(diff/h)+' Std.'; else rel='in '+Math.round(diff/day)+' Tagen';
+  return {rel, abs:d.toLocaleString('de-DE',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+}
+function onDeadline(){
+  const box=document.getElementById('deadline-preview'), r=relAbs(document.getElementById('f-deadline').value);
+  if(!r){box.hidden=true;return;} box.hidden=false; box.querySelector('span').textContent='Schließt '+r.rel+' · '+r.abs;
+}
+function getOptions(){
+  const arr=[...document.querySelectorAll('#opts input')].map((i,idx)=>i.value.trim()||('Option '+(idx+1)));
+  return arr;
+}
+function filledCount(){return [...document.querySelectorAll('#opts input')].filter(i=>i.value.trim()).length;}
+/* Validierung je Schritt */
+function v1(){
+  const ok=document.getElementById('f-title').value.trim()&&document.getElementById('f-team').value;
+  document.getElementById('next1').disabled=!ok;
+  document.getElementById('reason1').style.visibility=ok?'hidden':'visible';
+  return ok;
+}
+function v2(){
+  const ok=filledCount()>=2;
+  document.getElementById('next2').disabled=!ok;
+  document.getElementById('reason2').style.visibility=ok?'hidden':'visible';
+  return ok;
+}
+function next(){
+  if(cur===1&&!v1())return;
+  if(cur===2&&!v2())return;
+  unlocked=Math.max(unlocked,cur+1);
+  goStep(cur+1);
+}
+function goStep(n){
+  if(n>unlocked)return;
+  cur=n;
+  for(let i=1;i<=3;i++){
+    document.getElementById('panel'+i).classList.toggle('on',i===n);
+    const st=document.getElementById('st'+i), sn=document.getElementById('sn'+i);
+    st.classList.toggle('active',i===n);
+    st.classList.toggle('done',i<unlocked&&i!==n);
+    st.setAttribute('data-clickable', i<=unlocked?'1':'0');
+    sn.innerHTML=(i<unlocked&&i!==n)?'<svg><use href="#i-check"/></svg>':i;
+  }
+  document.getElementById('sl1').classList.toggle('done',unlocked>1);
+  document.getElementById('sl2').classList.toggle('done',unlocked>2);
+  if(n===3)renderPreview();
+  const h=document.getElementById('h'+n); if(h)h.focus();
+}
+function renderPreview(){
+  const m=MODES[mode()], opts=getOptions(), title=document.getElementById('f-title').value.trim()||'—';
+  let body='';
+  if(m.kind==='slider'){
+    body=opts.map(o=>`<div class="slider-opt"><div class="top"><span class="name">${esc(o)}</span><span class="val">0 / 10</span></div><input class="range" type="range" min="0" max="10" value="0" aria-label="Widerstand für ${esc(o)} (Vorschau)"><p class="legend">0 = kein Widerstand · 10 = Veto</p></div>`).join('');
+  }else if(m.kind==='konsent'){
+    body=opts.map(o=>`<div style="margin-bottom:10px"><div style="font-size:14px;font-weight:600;margin-bottom:5px">${esc(o)}</div><div class="seg" role="group" aria-label="Konsent zu ${esc(o)} (Vorschau)"><span class="on"><svg><use href="#i-check"/></svg> Zustimmung</span><span><svg><use href="#i-minus"/></svg> Bedenken</span><span><svg><use href="#i-block"/></svg> Einspruch</span></div></div>`).join('');
+  }else if(m.kind==='rang'){
+    body=opts.map((o,i)=>`<div class="opt"><span class="rank">${i+1}</span><span class="lbl">${esc(o)}</span><span class="iconbtn" aria-label="${esc(o)} nach oben (Vorschau)" ${i===0?'disabled':''}><svg><use href="#i-up"/></svg></span><span class="iconbtn" aria-label="${esc(o)} nach unten (Vorschau)" ${i===opts.length-1?'disabled':''}><svg><use href="#i-down"/></svg></span></div>`).join('');
+  }else if(m.kind==='check'){
+    const lim=document.getElementById('f-limit').value||2;
+    body=`<p class="legend" style="margin:0 0 8px">Du kannst bis zu ${lim} Optionen wählen.</p>`+opts.map(o=>`<div class="opt"><span class="dotc box"></span><span class="lbl">${esc(o)}</span></div>`).join('');
+  }else{
+    body=opts.map(o=>`<div class="opt"><span class="dotc radio"></span><span class="lbl">${esc(o)}</span></div>`).join('');
+  }
+  document.getElementById('preview').innerHTML=
+    `<p class="pv-title">${esc(title)}</p>`+
+    `<div class="notice notice--info" style="margin:8px 0 12px;padding:8px 10px"><svg class="ico" style="width:16px;height:16px"><use href="#i-info"/></svg><div style="font-size:12px"><b style="margin-bottom:1px">${m.t}</b>${m.d}</div></div>`+
+    body+
+    `<button class="btn btn--primary" style="margin-top:14px" disabled><svg><use href="#i-lock"/></svg> Verbindlich abstimmen</button>`;
+  // Zusammenfassung
+  const team=document.getElementById('f-team').value||'—';
+  const r=relAbs(document.getElementById('f-deadline').value);
+  const min=+document.getElementById('f-min').value;
+  const hide=document.getElementById('f-hide').getAttribute('aria-checked')==='true';
+  const rows=[
+    ['Modus',m.short],
+    ['Team',team],
+    ['Frist', r?`${r.rel} · ${r.abs}`:'Ohne Frist'],
+    ['Mindestbeteiligung', min>0?min+' %':'keine'],
+    ['Ergebnisse', hide?'erst nach Ende':'nach eigener Stimme'],
+    ['Optionen', String(document.querySelectorAll('#opts input').length)]
+  ];
+  document.getElementById('summary').innerHTML=rows.map(([k,val])=>`<dt>${k}</dt><dd>${esc(val)}</dd>`).join('');
+}
+function created(){document.getElementById('created-msg').style.display='flex';}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+try{const s=localStorage.getItem('sv-theme'); setTheme(s||'light');}catch(e){setTheme('light');}
+onMode(); v1(); v2(); initDnd(); renumber();
+</script>
+</body>
+</html>

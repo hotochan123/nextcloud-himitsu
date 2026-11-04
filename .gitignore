@@ -1,0 +1,20 @@
+# dependencies, restored by `npm ci` and `composer install`
+/node_modules/
+/vendor/
+
+# built frontend: `npm run build` writes js/; a release builds it fresh, so it is not in git
+/js/
+/dist/
+
+# local copy of https://apps.nextcloud.com/schema/apps/info.xsd for offline checks
+/build/info.xsd
+
+# test caches
+.phpunit.cache/
+.phpunit.result.cache
+
+# signing material never belongs in the repository
+*.key
+*.csr
+*.crt
+*.pem

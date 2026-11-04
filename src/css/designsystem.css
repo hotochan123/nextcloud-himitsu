@@ -1,0 +1,282 @@
+/* =========================================================================
+   Himitsu · Design-System (Foundation)
+   Aus docs/design/himitsu-designsystem.html destilliert.
+   - EIGENE, explizite Palette (sv-* Tokens) — exakt die AA-geprueften Werte
+     aus dem Design, NICHT aus dem NC-Theme abgeleitet. So sieht die App wie
+     der Entwurf aus und der Kontrast stimmt garantiert (Light + Dark).
+   - Dark: NC-„Standard"-Theme folgt (prefers-color-scheme: dark); zusaetzlich
+     die erzwungenen NC-Dark-Themes ([data-theme-dark*]).
+   - Alle Klassen mit sv- Praefix → global kollisionsfrei, auch in Teleports.
+   - Touch-Ziele >= 44px, Status nie allein ueber Farbe, reduced-motion beachtet.
+   ========================================================================= */
+
+:root {
+	/* Native Controls (Datepicker-Dialog, Zahlenfeld, Dropdown, Range) folgen dem
+	   Theme — an denselben Bedingungen gekoppelt wie der Token-Wechsel unten. */
+	color-scheme: light;
+	/* ---- Neutrale Flaechen / Text / Rahmen (Design LIGHT) ---------------- */
+	--sv-bg: #ffffff;
+	--sv-text: #1c1c1c;
+	--sv-muted: #666a70;          /* auf Weiss 5.0:1 */
+	--sv-hover: #f1f2f4;
+	--sv-surface: #ededf0;        /* zarte Fläche */
+	--sv-surface-2: #dcdfe4;
+	--sv-border: #e2e4e8;
+	--sv-border-strong: #cfd3da;
+
+	/* ---- Primaer / Marken-Akzent (Design LIGHT) ------------------------- */
+	--sv-primary: #0069a8;        /* Akzent-Text/Icon, AA */
+	--sv-primary-el: #0069a8;     /* Fuell-Primaer; Weiss darauf 5.3:1 */
+	--sv-primary-el-hover: #005688;
+	--sv-on-primary: #ffffff;
+	--sv-primary-tint: #e0eef7;
+
+	/* ---- Semantische Statusrollen (Design LIGHT, je -text AA auf -bg) ---- */
+	--sv-ok-text: #1f7a34;   --sv-ok-bg: #e6f4ea;   --sv-ok-line: #8ecf9c;   --sv-ok-solid: #2e8b40;
+	--sv-warn-text: #8a5a00; --sv-warn-bg: #fdf2dd; --sv-warn-line: #e2b768; --sv-warn-solid: #c07d0a;
+	--sv-bad-text: #b52a20;  --sv-bad-bg: #fbe9e7;  --sv-bad-line: #e39b93;  --sv-bad-solid: #c8352b;
+	--sv-info-text: #0069a8; --sv-info-bg: #e6f1f9; --sv-info-line: #9cc6e6;
+
+	/* ---- Radien / Schatten / Typo --------------------------------------- */
+	--sv-radius: 8px;
+	--sv-radius-lg: 12px;
+	--sv-radius-pill: 999px;
+	--sv-shadow: 0 2px 8px rgba(30, 40, 60, .10), 0 1px 2px rgba(30, 40, 60, .08);
+	--sv-shadow-lg: 0 12px 40px rgba(20, 30, 50, .22);
+	--sv-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+	--sv-fs-page: 21px;
+	--sv-fs-h2: 17px;
+	--sv-fs-h3: 15px;
+	--sv-fs-body: 14px;
+	--sv-fs-sm: 13px;
+	--sv-fs-chip: 12px;
+}
+
+/* ---- Design DARK: einmal fuer „Standard folgt OS", einmal fuer erzwungenes
+   NC-Dark-Theme. Werte identisch (bewusste Duplizierung; CSS kennt kein Mixin). */
+@media (prefers-color-scheme: dark) {
+	:root {
+		color-scheme: dark;
+		--sv-bg: #181818; --sv-text: #e9e9ea; --sv-muted: #9ca0a6;
+		--sv-hover: #262626; --sv-surface: #202020; --sv-surface-2: #2c2c2c;
+		--sv-border: #333537; --sv-border-strong: #454749;
+		--sv-primary: #4db0ea; --sv-primary-el: #2277b8; --sv-primary-el-hover: #3187c9;
+		--sv-on-primary: #ffffff; --sv-primary-tint: #16303f;
+		--sv-ok-text: #67d07d; --sv-ok-bg: #152a1b; --sv-ok-line: #2f6b3d; --sv-ok-solid: #3a9d4e;
+		--sv-warn-text: #e6b352; --sv-warn-bg: #2c2410; --sv-warn-line: #6b5824; --sv-warn-solid: #c9922a;
+		--sv-bad-text: #f0857b; --sv-bad-bg: #301715; --sv-bad-line: #7a3a34; --sv-bad-solid: #d1483d;
+		--sv-info-text: #5cb4ec; --sv-info-bg: #12222e; --sv-info-line: #2c5876;
+		--sv-shadow: 0 2px 10px rgba(0, 0, 0, .5), 0 1px 2px rgba(0, 0, 0, .4);
+		--sv-shadow-lg: 0 16px 48px rgba(0, 0, 0, .6);
+	}
+}
+:root[data-theme-dark], :root[data-theme-dark-highcontrast],
+body[data-theme-dark], body[data-theme-dark-highcontrast] {
+	color-scheme: dark;
+	--sv-bg: #181818; --sv-text: #e9e9ea; --sv-muted: #9ca0a6;
+	--sv-hover: #262626; --sv-surface: #202020; --sv-surface-2: #2c2c2c;
+	--sv-border: #333537; --sv-border-strong: #454749;
+	--sv-primary: #4db0ea; --sv-primary-el: #2277b8; --sv-primary-el-hover: #3187c9;
+	--sv-on-primary: #ffffff; --sv-primary-tint: #16303f;
+	--sv-ok-text: #67d07d; --sv-ok-bg: #152a1b; --sv-ok-line: #2f6b3d; --sv-ok-solid: #3a9d4e;
+	--sv-warn-text: #e6b352; --sv-warn-bg: #2c2410; --sv-warn-line: #6b5824; --sv-warn-solid: #c9922a;
+	--sv-bad-text: #f0857b; --sv-bad-bg: #301715; --sv-bad-line: #7a3a34; --sv-bad-solid: #d1483d;
+	--sv-info-text: #5cb4ec; --sv-info-bg: #12222e; --sv-info-line: #2c5876;
+	--sv-shadow: 0 2px 10px rgba(0, 0, 0, .5), 0 1px 2px rgba(0, 0, 0, .4);
+	--sv-shadow-lg: 0 16px 48px rgba(0, 0, 0, .6);
+}
+
+/* ---- Icon-Sprite (unsichtbar, einmal in App.vue) ------------------------- */
+.sv-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---- Icon-Basis (SvIcon rendert <svg class="sv-ico">) --------------------- */
+.sv-ico {
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	flex: none;
+	vertical-align: -.125em;
+	fill: none;
+	stroke: currentColor;
+}
+
+/* ---- Typo ---------------------------------------------------------------- */
+.sv-t-page { font-size: var(--sv-fs-page); font-weight: 700; line-height: 1.25; margin: 0; }
+.sv-t-h2 { font-size: var(--sv-fs-h2); font-weight: 700; margin: 0; }
+.sv-t-h3 { font-size: var(--sv-fs-h3); font-weight: 600; margin: 0; }
+.sv-t-body { font-size: var(--sv-fs-body); }
+.sv-t-sm { font-size: var(--sv-fs-sm); color: var(--sv-muted); }
+.sv-num { font-family: var(--sv-mono); font-variant-numeric: tabular-nums; }
+
+/* ---- Chip / Badge — EINE Familie. Immer Icon+Text (Farbe nie allein). ---- */
+.sv-chip {
+	display: inline-flex; align-items: center; gap: 5px;
+	font: 600 var(--sv-fs-chip)/1 inherit;
+	padding: 5px 10px; border-radius: var(--sv-radius-pill);
+	border: 1px solid transparent; white-space: nowrap; min-height: 24px;
+}
+.sv-chip svg { width: 13px; height: 13px; }
+.sv-chip--neutral { background: var(--sv-surface); color: var(--sv-muted); border-color: var(--sv-border); }
+.sv-chip--mode { background: transparent; color: var(--sv-muted); border-color: var(--sv-border-strong); font-weight: 500; }
+.sv-chip--ok { background: var(--sv-ok-bg); color: var(--sv-ok-text); border-color: var(--sv-ok-line); }
+.sv-chip--warn { background: var(--sv-warn-bg); color: var(--sv-warn-text); border-color: var(--sv-warn-line); }
+.sv-chip--bad { background: var(--sv-bad-bg); color: var(--sv-bad-text); border-color: var(--sv-bad-line); }
+.sv-chip--info { background: var(--sv-info-bg); color: var(--sv-info-text); border-color: var(--sv-info-line); }
+.sv-chip--accent { background: var(--sv-primary-tint); color: var(--sv-primary); border-color: transparent; }
+.sv-chip--lock { background: transparent; color: var(--sv-muted); border-color: var(--sv-border-strong); border-style: dashed; }
+.sv-chip--count { background: var(--sv-surface-2); color: var(--sv-muted); min-width: 22px; justify-content: center; padding: 3px 7px; }
+
+/* ---- Buttons — klare Hierarchie, alle >= 44px Touch ---------------------- */
+.sv-btn {
+	display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+	min-height: 44px; padding: 0 18px; border-radius: var(--sv-radius);
+	font: 600 14px inherit; cursor: pointer; border: 1px solid transparent;
+	transition: background .12s, border-color .12s; text-decoration: none;
+}
+.sv-btn svg { width: 18px; height: 18px; }
+.sv-btn--primary { background: var(--sv-primary-el); color: var(--sv-on-primary); box-shadow: var(--sv-shadow); }
+.sv-btn--primary:hover { background: var(--sv-primary-el-hover); }
+.sv-btn--secondary { background: var(--sv-bg); color: var(--sv-text); border-color: var(--sv-border-strong); }
+.sv-btn--secondary:hover { background: var(--sv-hover); }
+.sv-btn--tertiary { background: transparent; color: var(--sv-primary); padding: 0 12px; }
+.sv-btn--tertiary:hover { background: var(--sv-primary-tint); }
+.sv-btn--danger { background: transparent; color: var(--sv-bad-text); border-color: var(--sv-bad-line); }
+.sv-btn--danger:hover { background: var(--sv-bad-bg); }
+.sv-btn--danger-solid { background: var(--sv-bad-solid); color: #fff; }
+.sv-btn[disabled], .sv-btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; box-shadow: none; }
+.sv-btn--block { width: 100%; }
+.sv-btn:focus-visible { outline: 2px solid var(--sv-primary); outline-offset: 2px; }
+
+.sv-iconbtn {
+	display: inline-flex; align-items: center; justify-content: center;
+	min-width: 44px; min-height: 44px; border-radius: var(--sv-radius);
+	border: 1px solid var(--sv-border); background: var(--sv-bg);
+	color: var(--sv-text); cursor: pointer;
+}
+.sv-iconbtn:hover { background: var(--sv-hover); }
+.sv-iconbtn svg { width: 18px; height: 18px; }
+.sv-iconbtn[disabled] { opacity: .4; cursor: not-allowed; }
+.sv-iconbtn--plain { border: 0; background: transparent; }
+.sv-iconbtn:focus-visible { outline: 2px solid var(--sv-primary); outline-offset: 2px; }
+
+/* ---- Notice — EIN Muster, 4 Toene. Icon + fette Zeile + Text. ------------ */
+.sv-notice { display: flex; gap: 12px; padding: 12px 14px; border-radius: var(--sv-radius); border: 1px solid; font-size: var(--sv-fs-body); color: var(--sv-text); }
+.sv-notice .sv-ico { width: 20px; height: 20px; margin-top: 1px; }
+.sv-notice b { display: block; margin-bottom: 2px; }
+.sv-notice--info { background: var(--sv-info-bg); border-color: var(--sv-info-line); }
+.sv-notice--info .sv-ico { color: var(--sv-info-text); }
+.sv-notice--warn { background: var(--sv-warn-bg); border-color: var(--sv-warn-line); }
+.sv-notice--warn .sv-ico { color: var(--sv-warn-text); }
+.sv-notice--error { background: var(--sv-bad-bg); border-color: var(--sv-bad-line); }
+.sv-notice--error .sv-ico { color: var(--sv-bad-text); }
+.sv-notice--neutral { background: var(--sv-surface); border-color: var(--sv-border); }
+.sv-notice--neutral .sv-ico { color: var(--sv-muted); }
+
+/* ---- Felder — einheitlicher Look (auch fuer Datum & Select) -------------- */
+.sv-field { display: block; margin-bottom: 14px; }
+.sv-field > label { display: block; font-size: var(--sv-fs-sm); font-weight: 600; margin-bottom: 5px; color: var(--sv-text); }
+.sv-input, .sv-select {
+	width: 100%; min-height: 44px; padding: 0 12px; font: 400 15px inherit;
+	color: var(--sv-text); background: var(--sv-bg);
+	border: 1px solid var(--sv-border-strong); border-radius: var(--sv-radius);
+	appearance: none;
+}
+textarea.sv-input { padding: 10px 12px; min-height: 80px; resize: vertical; }
+.sv-input:focus, .sv-select:focus { outline: 2px solid var(--sv-primary); outline-offset: 1px; border-color: var(--sv-primary); }
+.sv-select-wrap { position: relative; }
+.sv-select-wrap > .sv-ico { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; pointer-events: none; color: var(--sv-muted); }
+.sv-hint { font-size: 12px; color: var(--sv-muted); margin-top: 5px; }
+.sv-hint--warn { color: var(--sv-warn-text); }
+
+/* ---- Dialog — EIN Muster; Buttons stapeln auf schmalem Screen ------------ */
+.sv-dialog { background: var(--sv-bg); color: var(--sv-text); border-radius: var(--sv-radius-lg); box-shadow: var(--sv-shadow-lg); border: 1px solid var(--sv-border); padding: 22px; max-width: 420px; }
+.sv-dialog__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.sv-dialog__title { font-size: 18px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
+.sv-dialog__body { font-size: 14px; color: var(--sv-text); }
+.sv-dialog__summary { margin: 12px 0; padding: 10px 12px; background: var(--sv-surface); border: 1px solid var(--sv-border); border-radius: var(--sv-radius); font-size: 13px; }
+.sv-dialog__summary dt { font-weight: 600; }
+.sv-dialog__summary dd { margin: 0 0 4px; }
+.sv-dialog__actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+.sv-dialog__actions .sv-btn { flex: 0 1 auto; }
+@media (max-width: 480px) {
+	.sv-dialog__actions { flex-direction: column-reverse; }
+	.sv-dialog__actions .sv-btn { width: 100%; }
+}
+
+/* ---- Karte (Listenzeile) ------------------------------------------------- */
+.sv-vote-card { display: block; text-decoration: none; color: inherit; background: var(--sv-bg); border: 1px solid var(--sv-border); border-radius: var(--sv-radius-lg); padding: 14px 16px; transition: border-color .12s, background .12s; }
+.sv-vote-card:hover { background: var(--sv-hover); border-color: var(--sv-border-strong); }
+.sv-vote-card:focus-visible { outline: 2px solid var(--sv-primary); outline-offset: 2px; }
+.sv-vote-card .sv-vc-title { font-size: 15px; font-weight: 600; margin: 0 0 8px; color: var(--sv-text); }
+.sv-vote-card .sv-vc-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+/* Titles and option texts are typed by people: a long word (German compounds) breaks instead of pushing the
+   page sideways on a phone. Only typed text: fixed labels (chips, badges, percentages, buttons) stay whole. */
+.sv-head__title, .sv-desc, .sv-vc-title, .sv-lbl, .sv-br-name, .sv-so-name, .sv-consent-field legend,
+.sv-consent-head .sv-t-h3, .sv-pv-title, .sv-pv-lbl, .sv-pv-sname, .sv-pv-oname, .sv-summary dd,
+.sv-dialog__summary dd, .sv-verdict { overflow-wrap: anywhere; min-width: 0; }
+.sv-chip, .sv-win-badge, .sv-br-pct { white-space: nowrap; flex-shrink: 0; overflow-wrap: normal; }
+
+/* ---- Option-Zeile (Wahlformular / Ergebnis) ------------------------------ */
+.sv-opt { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--sv-border); border-radius: var(--sv-radius); background: var(--sv-bg); min-height: 52px; }
+.sv-opt + .sv-opt { margin-top: 8px; }
+.sv-opt input[type=radio], .sv-opt input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--sv-primary-el); flex: none; }
+.sv-opt.is-disabled { opacity: .6; }
+.sv-opt .sv-lbl { flex: 1; font-size: 14px; color: var(--sv-text); }
+
+/* ---- Slider (Widerstand) ------------------------------------------------- */
+.sv-slider-opt { padding: 12px 14px; border: 1px solid var(--sv-border); border-radius: var(--sv-radius); background: var(--sv-bg); }
+.sv-slider-opt + .sv-slider-opt { margin-top: 8px; }
+.sv-slider-opt .sv-so-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sv-slider-opt .sv-so-name { font-size: 14px; font-weight: 600; color: var(--sv-text); }
+.sv-slider-opt .sv-so-val { font: 600 13px var(--sv-mono); color: var(--sv-primary); background: var(--sv-primary-tint); border-radius: var(--sv-radius-pill); padding: 3px 9px; }
+.sv-range { width: 100%; accent-color: var(--sv-primary-el); height: 28px; }
+.sv-ticks { display: flex; justify-content: space-between; font: 11px var(--sv-mono); color: var(--sv-muted); margin-top: -2px; }
+.sv-legend { font-size: 12px; color: var(--sv-muted); margin-top: 6px; }
+
+/* ---- Segmented (Konsent / Filter) ---------------------------------------- */
+.sv-seg { display: inline-flex; background: var(--sv-surface); border: 1px solid var(--sv-border); border-radius: var(--sv-radius); padding: 3px; gap: 3px; }
+.sv-seg button { min-height: 38px; border: 0; background: transparent; color: var(--sv-muted); font: 600 13px inherit; padding: 0 12px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.sv-seg button svg { width: 14px; height: 14px; }
+.sv-seg button[aria-pressed="true"] { background: var(--sv-bg); color: var(--sv-text); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.sv-seg button.sv-k-ok[aria-pressed="true"] { color: var(--sv-ok-text); }
+.sv-seg button.sv-k-warn[aria-pressed="true"] { color: var(--sv-warn-text); }
+.sv-seg button.sv-k-bad[aria-pressed="true"] { color: var(--sv-bad-text); }
+.sv-seg button:focus-visible { outline: 2px solid var(--sv-primary); outline-offset: 1px; }
+.sv-filterbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.sv-filterbar .sv-search { position: relative; flex: 1; min-width: 180px; }
+.sv-filterbar .sv-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--sv-muted); }
+.sv-filterbar .sv-search input { padding-left: 36px; }
+@media (max-width: 520px) { .sv-seg--filter { width: 100%; overflow-x: auto; } }
+
+/* ---- Ergebnis-Balken ----------------------------------------------------- */
+.sv-bar-row { margin: 10px 0; }
+.sv-bar-row .sv-br-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+.sv-bar-row .sv-br-name { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px; color: var(--sv-text); }
+.sv-bar-row .sv-br-pct { font: 600 13px var(--sv-mono); color: var(--sv-muted); }
+.sv-track { height: 14px; border-radius: var(--sv-radius-pill); background: var(--sv-surface-2); overflow: hidden; }
+.sv-fill { height: 100%; border-radius: var(--sv-radius-pill); background: var(--sv-primary-el); }
+.sv-bar-row.is-win .sv-fill { background: var(--sv-ok-solid); }
+.sv-bar-row.is-win .sv-br-pct { color: var(--sv-ok-text); }
+.sv-win-badge { display: inline-flex; align-items: center; gap: 5px; font: 600 12px inherit; color: var(--sv-ok-text); background: var(--sv-ok-bg); border: 1px solid var(--sv-ok-line); border-radius: var(--sv-radius-pill); padding: 3px 9px; }
+.sv-win-badge svg { width: 13px; height: 13px; }
+/* Konsent-Segmentbalken */
+.sv-kbar { display: flex; height: 16px; border-radius: var(--sv-radius-pill); overflow: hidden; border: 1px solid var(--sv-border); }
+.sv-kbar span { display: block; }
+.sv-kbar .sv-s-ok { background: var(--sv-ok-solid); }
+.sv-kbar .sv-s-warn { background: var(--sv-warn-solid); }
+.sv-kbar .sv-s-bad { background: var(--sv-bad-solid); }
+.sv-klegend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--sv-muted); margin-top: 6px; }
+.sv-klegend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+/* ---- Skeleton ------------------------------------------------------------ */
+.sv-sk { background: linear-gradient(90deg, var(--sv-surface) 25%, var(--sv-hover) 50%, var(--sv-surface) 75%); background-size: 200% 100%; animation: sv-sh 1.3s infinite; border-radius: 6px; }
+@keyframes sv-sh { to { background-position: -200% 0; } }
+
+/* ---- Utility ------------------------------------------------------------- */
+.sv-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+	.sv-btn, .sv-vote-card, .sv-iconbtn { transition: none; }
+	.sv-sk { animation: none; }
+}
