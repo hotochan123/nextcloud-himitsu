@@ -1,90 +1,173 @@
-# Himitsu — geheime Team-Abstimmungen für Nextcloud
+<!--
+  - SPDX-FileCopyrightText: 2026 hotochan123
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+# Himitsu – Secret team polls for Nextcloud
 
-## Funktionsumfang
+<!-- factory:ai-banner -->
+> **Vibe-coded:** Himitsu is written by AI coding agents (Anthropic's Claude Code),
+> not by hand. The maintainer sets the goals, makes the product decisions and tries
+> the app out in the browser; there has been no independent human code review and
+> no security audit. Details: [How this app is built](#how-this-app-is-built-ai-disclosure).
+<!-- /factory:ai-banner -->
 
-- Abstimmungsmodi: einfache Mehrheit, absolute Mehrheit, Zweidrittelmehrheit,
-  Widerstandsabfrage (systemisches Konsensieren), Konsent, Mehrfachauswahl,
-  Rangfolge (Instant-Runoff)
-- Wahlberechtigte werden aus einer Nextcloud-Gruppe oder einem Circle bezogen
-- Stimmen werden ohne Nutzer-ID gespeichert; ein HMAC-Token (serverseitiges
-  Nextcloud-Secret) verhindert Mehrfachabstimmung, ohne die Stimme einer
-  Person zuordenbar zu machen
-- Benachrichtigungen: neue Abstimmung, Fristerinnerung und „Ergebnis verfügbar"
-  nach Schließung
-- CSV-Export der Ergebnisse; beim Löschen einer abgeschlossenen Abstimmung wird
-  das aggregierte Ergebnis vorher an alle Wahlberechtigten verteilt (E-Mail +
-  In-App-Benachrichtigung)
-- Dreistufiger Assistent zum Anlegen (Eckdaten → Optionen → Live-Vorschau)
-- Sprachen: Englisch und Deutsch, nach der Spracheinstellung des eigenen
-  Nextcloud-Kontos (Oberfläche, Admin-Seite, Fehlermeldungen,
-  Benachrichtigungen, Ergebnis-Mail und CSV-Kopfzeilen); „Deutsch (Sie)“ zeigt
-  dieselben deutschen Texte, jede andere Sprache Englisch
+Himitsu runs secret polls inside your own Nextcloud. Whoever creates a poll
+picks the people who may vote – Nextcloud groups, Circles and single accounts
+in any mix – and one of seven voting methods, from a simple majority to ranked
+choice. Each person has one vote, and the vote is stored without their name:
+neither the creator nor the other participants can see who voted for what.
 
-## Installation (Entwicklungsumgebung)
+The app was formerly called SecretVote.
 
-1. Ordner nach `nextcloud/apps/himitsu` kopieren
-2. Frontend bauen:
-   ```bash
-   cd apps/himitsu
-   npm install
-   npm run build
-   ```
-3. App aktivieren:
-   ```bash
-   php occ app:enable himitsu
-   ```
-   Dabei wird automatisch die Migration ausgeführt und legt die drei Tabellen
-   `himitsu_polls`, `himitsu_options`, `himitsu_votes` an.
+![A ballot in Himitsu](docs/screenshots/03-ballot-light.png)
 
-## Tests
+**Status:** the code in this repository is version 0.6.1. This README already
+describes version 0.7.0, which comes with the first Nextcloud App Store release
+(the signing certificate is pending); until then Himitsu is installed from
+source. What changed is in the [changelog](CHANGELOG.md).
 
-| Was | Befehl |
-|---|---|
-| JS-Unit-Tests | `npm test` |
-| PHP-Unit-Tests | PHPUnit mit `tests/phpunit.xml` (Factory-Check `php-unit`) |
-| Integration (API auf SQLite, PostgreSQL, MariaDB, MySQL) | `DB=all dev/it/run.sh`, siehe `dev/it/README.md` |
-| Browser-E2E (Playwright; Laptop, Tablet, Handy; hell und dunkel; Englisch und Deutsch) | `dev/e2e/run.sh`, siehe `dev/e2e/README.md` |
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Known limits](#known-limits)
+- [Development](#development)
+- [How this app is built (AI disclosure)](#how-this-app-is-built-ai-disclosure)
+- [Licence](#licence)
 
-Übersetzungen: Quelltexte sind englisch (`t('himitsu', …)` im Client, `$l->t()` auf dem Server), die deutschen
-Texte stehen in `l10n/de.json`; danach `node dev/l10n/build.mjs` (schreibt `de.js` und die `de_DE`-Kopie).
-`npm test` prüft, dass jeder Quelltext übersetzt ist.
+Every feature in detail: [`docs/FEATURES.md`](docs/FEATURES.md). What ballot
+secrecy protects and what it does not: [`docs/SECURITY-MODEL.md`](docs/SECURITY-MODEL.md).
+Settings and limits for administrators: [`docs/ADMIN.md`](docs/ADMIN.md).
 
-## Sicherheit & Anonymität (Bedrohungsmodell)
+## Features
 
-Die Anonymität der Stimmen beruht darauf, dass in `himitsu_votes` **keine
-Nutzer-ID** steht, sondern nur ein Token `HMAC(pollId + ':' + uid)`, gebildet
-mit dem serverseitigen Nextcloud-Secret. Das Token verhindert Mehrfachabstimmung
-und ist nicht umkehrbar.
+- **Seven voting methods:** simple majority, absolute majority, two-thirds
+  majority, resistance poll (systemic consensing), consent, multiple choice and
+  ranked choice (instant runoff).
+- **Who votes:** any mix of your Nextcloud groups, Circles and single accounts,
+  yourself included; at least 3 eligible voters, so the vote stays secret.
+- **Secret ballot:** votes are stored without a user id; a keyed token only
+  prevents voting twice. Server administrators with both database access and
+  the instance secret could still tie votes to people – details in
+  [`docs/SECURITY-MODEL.md`](docs/SECURITY-MODEL.md).
+- **Results** only for participants, and only after the poll closes or after
+  your own vote; optionally hidden until the end.
+- **Three-step wizard** to create a poll (basics, options, live preview), with
+  deadline, minimum turnout and closing by hand.
+- **Notifications** for a new poll, a reminder before the deadline and
+  "results available".
+- **CSV export** of the results; deleting a closed poll first sends the result
+  to every eligible voter by mail and notification.
+- **Access control:** administrators can limit the app to some groups or
+  accounts.
+- **Languages:** English and German (informal "Du" and formal "Sie").
 
-Was das schützt und was **nicht**:
+## Requirements
 
-- ✅ **Andere Teilnehmende und die Ersteller:in** können einzelne Stimmen keiner
-  Person zuordnen — sie sehen nur aggregierte Ergebnisse.
-- ✅ **Reiner Datenbank-Zugriff ohne das Instanz-Secret** erlaubt keine
-  Zuordnung (das Token ist ein Hash).
-- ⚠️ **Server-Administrator:innen mit gleichzeitigem Zugriff auf die Datenbank
-  UND das Instanz-Secret** (`config.php` → `secret`) können für jede
-  wahlberechtigte UID das Token nachrechnen und so Stimmen deanonymisieren.
-  Das ist prinzipbedingt: Ein deterministisches Token ist nötig, um
-  Doppelabstimmung zu verhindern. Wer der Server-Administration nicht vertraut,
-  hat keine kryptografisch verifizierbare Wahlgeheimnis-Garantie.
-- ⚠️ Bei **sehr kleinen Wahlgruppen** oder **einstimmigen Ergebnissen** lässt
-  das aggregierte Ergebnis ohnehin Rückschlüsse zu (inhärent, nicht behebbar).
+Nextcloud 34 or 35, PHP 8.2 or newer, and SQLite, PostgreSQL, MariaDB or
+MySQL. Nextcloud's background jobs must run (cron recommended): they close
+polls at their deadline and send the reminders. The Circles app is optional;
+without it, polls use groups and single accounts.
 
-Zugriffsschutz der API:
+## Installation
 
-- Ergebnisse (`/results`) sind nur für **Beteiligte** (Wahlberechtigte oder
-  Ersteller:in) und erst nach **Schließung** bzw. **eigener Stimmabgabe** abrufbar.
-- `create` und `vote` sind pro Nutzer ratenbegrenzt; Titel-/Options-Länge und
-  Options-Anzahl sind serverseitig begrenzt.
+Himitsu is not in the App Store yet. To install a release:
 
-## Circles-Unterstützung
+1. Download the archive from a release of the
+   [GitHub repository](https://github.com/hotochan123/nextcloud-himitsu/releases).
+2. Extract it into the `apps/` (or `custom_apps/`) folder of your Nextcloud, so
+   the app sits in a folder named `himitsu`.
+3. Enable it: `php occ app:enable himitsu` (or on the Apps page). This creates
+   the app's database tables.
 
-Die Circle-Integration ist ein optionales Soft-Dependency (`class_exists`-Check).
-Ist die `circles`-App nicht installiert, stehen nur Nextcloud-Gruppen als
-Wahlberechtigten-Quelle zur Verfügung — die App funktioniert trotzdem.
+From source, build the frontend first (`npm ci && npm run build`); details in
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md). Access settings are described in
+[`docs/ADMIN.md`](docs/ADMIN.md).
 
-## Offene Punkte / nächste Schritte
+## Known limits
 
-- Feinere Rechte (z. B. wer darf Abstimmungen in einer Gruppe erstellen)
-- PDF-Export der Ergebnisse (CSV-Export ist umgesetzt)
+The most important ones; the full list is in
+[`docs/ADMIN.md`](docs/ADMIN.md#known-limits).
+
+- **Server administrators can break ballot secrecy** if they have the database
+  and the instance secret (`config.php` → `secret`). This follows from how
+  double voting is prevented and cannot be fixed without changing the design.
+- **Small groups and unanimous results** reveal how people voted through the
+  totals alone.
+- **Up to 100 entries** in the list of eligible voters and **50 options** per
+  poll; creating polls and voting are rate-limited per account.
+- **Not yet:** finer permissions (who may create polls for a group) and a PDF
+  export.
+
+## Development
+
+```
+npm ci && npm run build     # the bundle in js/
+npm test                    # JavaScript unit tests
+DB=all dev/it/run.sh        # API integration tests on four databases (Docker)
+dev/e2e/run.sh              # browser tests with Playwright (Docker)
+```
+
+PHPUnit, translations, the structure, the data model and the release steps are
+described in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+
+## How this app is built (AI disclosure)
+<!-- factory:ai-about -->
+Himitsu is vibe-coded. The maintainer ([hotochan123](https://github.com/hotochan123))
+does not write the code by hand. They set the goals, make the product decisions
+and try the app out in the browser. Everything else is written by AI coding
+agents:
+
+- all code – PHP, JavaScript/Vue, CSS and the database migrations;
+- the tests and the development tools;
+- the documentation, including this README, and the translations.
+
+**Tool and models.** The agents run in Anthropic's Claude Code. The private
+development history up to this release has 35 commits (merges not
+counted), from 16 July 2026 to 5 November 2026. Each commit written by an agent carries a
+`Co-Authored-By` trailer naming the model: Claude Opus 5.5 (33 commits) and Claude Opus 4.8 (2 commits).
+
+**How a change is made.** The maintainer decides what goes in, in question
+rounds with an agent. Each change then runs as one job of an automated
+pipeline: an agent writes a short specification with acceptance criteria,
+builds the change with tests, runs the checks and reviews its own change; a
+second agent that has not seen the work reviews it again for correctness,
+security and usability, and only then is it merged. The maintainer tries the
+result in the browser before a release.
+<!-- /factory:ai-about -->
+
+**Verification.** Himitsu is checked by JavaScript unit tests (`npm test`,
+including a check that every text is translated in both German variants), PHP
+unit tests with PHPUnit for the tallying of all seven methods, the vote token,
+the access rules and the input limits, API integration scenarios against a
+throwaway Nextcloud on SQLite, PostgreSQL, MariaDB and MySQL (including a check
+that the votes table holds no user id), and browser tests with Playwright on
+laptop, tablet and phone sizes, light and dark, in English and both German
+variants. Integration and browser tests run on Nextcloud 34 and 35. Besides
+these, every round builds the bundle, lints all PHP files, validates
+`info.xml` against the App Store schema and builds a store archive, signs it
+with a throwaway certificate and has Nextcloud's integrity check verify it.
+The development pipeline runs all of these checks automatically in every job;
+there is no CI in this public repository, and the tests need Docker, so outside
+the pipeline they are run by hand.
+
+<!-- factory:ai-outro -->
+**History.** This public repository gets one commit per release, exported from
+the private development repository; the development history, with the job
+files of the pipeline, stays private. The code is the same.
+
+**What this means for you.** All tests and reviews above were written or done
+by AI agents of the same kind, so they check the code against the agents' own
+reading of the requirements. There has been **no independent human code review
+and no security audit.** Evaluate Himitsu yourself before you rely on it,
+especially for anything sensitive or open to the internet. Issues and reviews
+are welcome ([issue tracker](https://github.com/hotochan123/nextcloud-himitsu/issues)); how to report a
+security problem: [`SECURITY.md`](SECURITY.md).
+<!-- /factory:ai-outro -->
+
+## Licence
+
+AGPL-3.0-or-later, see [`LICENSE`](LICENSE). Himitsu comes without any
+warranty.
+
+Himitsu is an independent project and is not affiliated with any other product
+or company of a similar name.
