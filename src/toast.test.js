@@ -1,6 +1,6 @@
 import { test, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { apiError, showError, showSuccess } from './toast.js'
+import { apiError, failureOf, showError, showSuccess } from './toast.js'
 import { useEnglish, useGerman } from './testL10n.js'
 
 afterEach(() => {
@@ -22,6 +22,12 @@ test('apiError: default fallback without a response', () => {
 
 test('apiError: own fallback', () => {
 	assert.equal(apiError({ response: { status: 500 } }, 'Konnte nicht laden.'), 'Konnte nicht laden.')
+})
+
+test('failureOf: the reason of the server, or none', () => {
+	assert.deepEqual(failureOf({ response: { data: { error: 'Zu viele Anfragen' } } }), { reason: 'Zu viele Anfragen' })
+	assert.deepEqual(failureOf(new Error('Network Error')), { reason: '' })
+	assert.deepEqual(failureOf(undefined), { reason: '' })
 })
 
 test('showSuccess and showError use OCP.Toast when it is there', () => {

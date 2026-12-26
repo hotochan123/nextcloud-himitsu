@@ -30,7 +30,7 @@
 # e2e.mjs (HIMITSU_E2E_ONLY, HIMITSU_E2E_TIMEOUT, HIMITSU_E2E_SELFTEST, HIMITSU_E2E_SHOTS), passed through.
 # Output: one line per case (ok <case> / FAIL <case>: <message>), last line E2E <ok>/<failed>; the report and
 # screenshots of each red case go to a fresh directory named on stderr.
-# Exit: 0 all green, 1 a case failed, 2 the stack or the browser did not come up.
+# Exit: 0 all green, 1 a case failed, 2 the stack or the browser did not come up or the create limit is on.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 APP="$PWD"
@@ -95,9 +95,21 @@ else
 		sleep 2
 	done
 	occ status --output=json 2>/dev/null | grep -q '"installed":true' || fail "Nextcloud did not finish installing"
+	# "installed" is not the end yet: the image's entrypoint still writes config.php (trusted domains) and starts
+	# Apache last. A setting written before that can get lost.
+	up=""
+	for _ in $(seq 60); do
+		docker exec "$C" curl -sf -o /dev/null http://localhost/status.php && { up=1; break; }
+		sleep 1
+	done
+	[ -n "$up" ] || fail "Apache in the Nextcloud container does not answer"
 	occ config:system:set has_internet_connection --value=false --type=boolean >/dev/null
 	occ config:system:set appstoreenabled --value=false --type=boolean >/dev/null
 	occ config:system:set default_language --value=en >/dev/null
+	# three language passes (en, de, de_DE) create more polls per account and hour than the app's create limit
+	# (30/h) allows; the limits themselves are checked by dev/it (31st create, 61st vote -> 429). e2e.mjs
+	# checks before the first case that the create limit is really off
+	occ config:system:set ratelimit.protection.enabled --value=false --type=boolean >/dev/null
 	occ background:cron >/dev/null
 	# the welcome dialog of a fresh account would lie over the app
 	occ app:disable firstrunwizard >/dev/null 2>&1 || true
@@ -128,7 +140,7 @@ set +e
 docker run --rm --init --name "$C-browser" "${NET[@]}" --shm-size=1g \
 	-v "$APP/dev/e2e:/work:ro" -v "$APP/l10n:/l10n:ro" -v "$PW_VOLUME:/deps:ro" -v "$OUT:/out" \
 	-e HIMITSU_E2E_URL="$URL" -e HIMITSU_E2E_ADMIN="$ADMIN_NAME" -e HIMITSU_E2E_ADMIN_PASS="$ADMIN_PASS" \
-	-e HIMITSU_E2E_ONLY -e HIMITSU_E2E_LANGS -e HIMITSU_E2E_L10N=/l10n/de.json -e HIMITSU_E2E_TIMEOUT -e HIMITSU_E2E_SELFTEST -e HIMITSU_E2E_SHOTS \
+	-e HIMITSU_E2E_ONLY -e HIMITSU_E2E_LANGS -e HIMITSU_E2E_L10N=/l10n -e HIMITSU_E2E_TIMEOUT -e HIMITSU_E2E_SELFTEST -e HIMITSU_E2E_SHOTS \
 	-e HIMITSU_E2E_PW=/deps/node_modules/playwright-core/index.mjs -e HIMITSU_E2E_OUT=/out \
 	-w /work "$PW_IMAGE" node /work/e2e.mjs
 rc=$?

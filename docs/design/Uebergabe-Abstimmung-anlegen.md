@@ -120,7 +120,7 @@ Info-Notice je Modus (Du, geschlechtergerecht):
 - **Einfache Mehrheit:** „Alle Wahlberechtigten wählen eine Option; die mit den meisten Stimmen gewinnt."
 - **Absolute Mehrheit:** „Angenommen, wenn eine Option mehr als 50 % aller abgegebenen Stimmen erhält."
 - **Zweidrittelmehrheit:** „Angenommen, wenn eine Option mindestens 67 % aller Stimmen erhält."
-- **Mehrfachauswahl:** „Wahlberechtigte dürfen mehrere Optionen ankreuzen (bis zum eingestellten Limit)."
+- **Mehrfachauswahl:** „Wahlberechtigte dürfen mehrere Optionen ankreuzen (bis zum Limit, falls eins gesetzt ist)."
 - **Widerstandsabfrage:** „Pro Option Widerstand 0 (kein) bis 10 (Veto) vergeben; der geringste Durchschnitt gewinnt."
 - **Konsent:** „Je Option Zustimmung, Bedenken oder Einspruch. Ein einziger Einspruch blockiert die Option."
 - **Rangfolge:** „Optionen nach Präferenz sortieren; per Instant-Runoff wird die mehrheitsfähigste ermittelt."

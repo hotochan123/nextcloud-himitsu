@@ -1,5 +1,6 @@
 // Deadline formatting for the list and detail chips.
 // closesAt = Unix seconds (as sent by CreatePoll) or null/0 = no deadline.
+// closedAt = Unix seconds when the poll closed, or null = not known (closed before this was stored).
 // Returns { label, tone, icon }; tone sets the chip colour (warn = close or past).
 // Dates follow the Nextcloud locale of the page (de: 5.11. / 4.11.2026, en-US: 11/5 / 11/4/2026).
 
@@ -15,6 +16,11 @@ function shortDate(d, withYear) {
 	return new Intl.DateTimeFormat(getCanonicalLocale(), opts).format(d)
 }
 
+/** A point in time (Unix seconds) as a day with its year, as the account writes dates. */
+export function formatDay(seconds) {
+	return shortDate(new Date(seconds * 1000), true)
+}
+
 function hhmm(d) {
 	return pad(d.getHours()) + ':' + pad(d.getMinutes())
 }
@@ -26,12 +32,13 @@ function calendarDaysUntil(target, now) {
 	return Math.round((b.getTime() - a.getTime()) / 86400000)
 }
 
-export function formatDeadline(closesAt, status) {
+export function formatDeadline(closesAt, status, closedAt = null) {
 	if (status === 'closed') {
-		if (!closesAt) {
+		// never the planned deadline: a poll can be closed by hand before it
+		if (!closedAt) {
 			return { label: t('himitsu', 'Closed'), tone: 'neutral', icon: 'check-circle' }
 		}
-		const d = new Date(closesAt * 1000)
+		const d = new Date(closedAt * 1000)
 		return {
 			label: Number.isNaN(d.getTime()) ? t('himitsu', 'Closed') : t('himitsu', 'Closed on {date}', { date: shortDate(d, true) }),
 			tone: 'neutral',

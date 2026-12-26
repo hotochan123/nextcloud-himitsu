@@ -12,7 +12,7 @@
 <!-- /factory:ai-banner -->
 
 Himitsu runs secret polls inside your own Nextcloud. Whoever creates a poll
-picks the people who may vote – Nextcloud groups, Circles and single accounts
+picks the people who may vote – Nextcloud groups, teams and single accounts
 in any mix – and one of seven voting methods, from a simple majority to ranked
 choice. Each person has one vote, and the vote is stored without their name:
 neither the creator nor the other participants can see who voted for what.
@@ -21,10 +21,9 @@ The app was formerly called SecretVote.
 
 ![A ballot in Himitsu](docs/screenshots/03-ballot-light.png)
 
-**Status:** the code in this repository is version 0.6.1. This README already
-describes version 0.7.0, which comes with the first Nextcloud App Store release
-(the signing certificate is pending); until then Himitsu is installed from
-source. What changed is in the [changelog](CHANGELOG.md).
+**Status:** version 0.7.0. Himitsu is not in the Nextcloud App Store yet (the
+signing certificate is pending); until then it is installed from a release
+archive or from source. What changed is in the [changelog](CHANGELOG.md).
 
 - [Features](#features)
 - [Requirements](#requirements)
@@ -43,18 +42,18 @@ Settings and limits for administrators: [`docs/ADMIN.md`](docs/ADMIN.md).
 - **Seven voting methods:** simple majority, absolute majority, two-thirds
   majority, resistance poll (systemic consensing), consent, multiple choice and
   ranked choice (instant runoff).
-- **Who votes:** any mix of your Nextcloud groups, Circles and single accounts,
+- **Who votes:** any mix of your Nextcloud groups, teams and single accounts,
   yourself included; at least 3 eligible voters, so the vote stays secret.
 - **Secret ballot:** votes are stored without a user id; a keyed token only
   prevents voting twice. Server administrators with both database access and
   the instance secret could still tie votes to people – details in
   [`docs/SECURITY-MODEL.md`](docs/SECURITY-MODEL.md).
-- **Results** only for participants, and only after the poll closes or after
-  your own vote; optionally hidden until the end.
+- **Results** only for participants, and only after the poll has ended: no
+  interim results for anybody, not even the creator.
 - **Three-step wizard** to create a poll (basics, options, live preview), with
   deadline, minimum turnout and closing by hand.
 - **Notifications** for a new poll, a reminder before the deadline and
-  "results available".
+  "results available", also for the creator; voters are told when a running poll is deleted.
 - **CSV export** of the results; deleting a closed poll first sends the result
   to every eligible voter by mail and notification.
 - **Access control:** administrators can limit the app to some groups or
@@ -64,8 +63,8 @@ Settings and limits for administrators: [`docs/ADMIN.md`](docs/ADMIN.md).
 ## Requirements
 
 Nextcloud 34 or 35, PHP 8.2 or newer, and SQLite, PostgreSQL, MariaDB or
-MySQL. Nextcloud's background jobs must run (cron recommended): they close
-polls at their deadline and send the reminders. The Circles app is optional;
+MySQL. Nextcloud's background jobs must run (cron recommended): they send
+the reminders and the "results available" notifications. The app Teams (technical name `circles`) is optional;
 without it, polls use groups and single accounts.
 
 ## Installation
@@ -91,6 +90,8 @@ The most important ones; the full list is in
 - **Server administrators can break ballot secrecy** if they have the database
   and the instance secret (`config.php` → `secret`). This follows from how
   double voting is prevented and cannot be fixed without changing the design.
+- **Database backups and logs from the time a poll is open** can show which
+  vote arrived when; votes themselves carry no time and no order.
 - **Small groups and unanimous results** reveal how people voted through the
   totals alone.
 - **Up to 100 entries** in the list of eligible voters and **50 options** per
@@ -103,6 +104,7 @@ The most important ones; the full list is in
 ```
 npm ci && npm run build     # the bundle in js/
 npm test                    # JavaScript unit tests
+dev/tally/run.sh            # reference count of all voting methods (Docker)
 DB=all dev/it/run.sh        # API integration tests on four databases (Docker)
 dev/e2e/run.sh              # browser tests with Playwright (Docker)
 ```
@@ -122,9 +124,9 @@ agents:
 - the documentation, including this README, and the translations.
 
 **Tool and models.** The agents run in Anthropic's Claude Code. The private
-development history up to this release has 35 commits (merges not
-counted), from 16 July 2026 to 5 November 2026. Each commit written by an agent carries a
-`Co-Authored-By` trailer naming the model: Claude Opus 5.5 (33 commits) and Claude Opus 4.8 (2 commits).
+development history up to this release has 265 commits (merges not
+counted), from 16 July 2026 to 26 December 2026. Each commit written by an agent carries a
+`Co-Authored-By` trailer naming the model: Claude Opus 5.5 (146 commits), Claude Opus 5.6 (117 commits) and Claude Opus 4.8 (2 commits).
 
 **How a change is made.** The maintainer decides what goes in, in question
 rounds with an agent. Each change then runs as one job of an automated
@@ -138,8 +140,9 @@ result in the browser before a release.
 **Verification.** Himitsu is checked by JavaScript unit tests (`npm test`,
 including a check that every text is translated in both German variants), PHP
 unit tests with PHPUnit for the tallying of all seven methods, the vote token,
-the access rules and the input limits, API integration scenarios against a
-throwaway Nextcloud on SQLite, PostgreSQL, MariaDB and MySQL (including a check
+the access rules and the input limits, a second, independently written count of
+all seven methods that is compared with the app's on about 19,000 cases, API
+integration scenarios against a throwaway Nextcloud on SQLite, PostgreSQL, MariaDB and MySQL (including a check
 that the votes table holds no user id), and browser tests with Playwright on
 laptop, tablet and phone sizes, light and dark, in English and both German
 variants. Integration and browser tests run on Nextcloud 34 and 35. Besides

@@ -6,7 +6,7 @@
 // v-html, so a poll title such as "Tom & Jerry <b>" shows exactly as typed.
 // Only string literals as source texts: src/l10n.test.js collects them to check l10n/de.json.
 
-import { translate, translatePlural } from '@nextcloud/l10n'
+import { getLanguage, translate, translatePlural } from '@nextcloud/l10n'
 
 const RAW = { escape: false, sanitize: false }
 
@@ -23,4 +23,12 @@ export function installL10n(app) {
 	app.config.globalProperties.t = t
 	app.config.globalProperties.n = n
 	return app
+}
+
+/**
+ * The account's language as a BCP 47 tag for a `lang` attribute (de, de-DE, en): the browser hyphenates typed
+ * option texts in it (`hyphens: auto`). Nextcloud gives `de-DE`; an underscore form is turned into a hyphen.
+ */
+export function languageTag() {
+	return (getLanguage() || 'en').replace(/_/g, '-')
 }

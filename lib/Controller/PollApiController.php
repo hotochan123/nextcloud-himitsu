@@ -13,7 +13,9 @@ use OCA\Himitsu\Service\AccessService;
 use OCA\Himitsu\Service\ExportService;
 use OCA\Himitsu\Service\NotificationService;
 use OCA\Himitsu\Service\PollService;
-use OCA\Himitsu\Service\ResultMailService;
+use OCA\Himitsu\Service\ReaderDate;
+use OCA\Himitsu\Service\ResultDistributionService;
+use OCA\Himitsu\Service\VoterService;
 use OCP\AppFramework\ApiController;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
@@ -31,6 +33,7 @@ class PollApiController extends ApiController {
     public function __construct(
         IRequest $request,
         private PollService $pollService,
+        private VoterService $voterService,
         private PollMapper $pollMapper,
         private PollOptionMapper $optionMapper,
         private IUserSession $userSession,
@@ -38,8 +41,9 @@ class PollApiController extends ApiController {
         private AccessService $accessService,
         private NotificationService $notificationService,
         private ExportService $exportService,
-        private ResultMailService $resultMailService,
+        private ResultDistributionService $distribution,
         private IL10N $l,
+        private ReaderDate $readerDate,
     ) {
         parent::__construct(Application::APP_ID, $request);
     }
@@ -49,12 +53,12 @@ class PollApiController extends ApiController {
     }
 
     /**
-     * Liefert eine 403-Antwort, wenn die App für den aktuellen Nutzer gesperrt ist,
-     * sonst null. Aufruf am Anfang jeder Endpunkt-Methode.
+     * A 403 answer when the current user may not use the app, else null. Every endpoint method calls it first.
+     * The header tells the client that access was withdrawn (src/access.js); every other 403 goes without it.
      */
     private function denyIfNoAccess(): ?DataResponse {
         if (!$this->accessService->isUserAllowed($this->userSession->getUser())) {
-            return new DataResponse(['error' => $this->l->t('No access to Himitsu')], Http::STATUS_FORBIDDEN);
+            return new DataResponse(['error' => $this->l->t('No access to Himitsu')], Http::STATUS_FORBIDDEN, ['X-Himitsu-Access' => 'none']);
         }
         return null;
     }
@@ -64,7 +68,13 @@ class PollApiController extends ApiController {
         if ($deny = $this->denyIfNoAccess()) {
             return $deny;
         }
-        return new DataResponse($this->pollService->getEligibleSourcesForCurrentUser());
+        // the own account first, so the creator can list themselves (the people search never finds it)
+        $sources = $this->voterService->getEligibleSourcesForCurrentUser();
+        $own = $this->voterService->ownVoterEntry();
+        if ($own !== null) {
+            array_unshift($sources, $own + ['self' => true]);
+        }
+        return new DataResponse($sources);
     }
 
     #[NoAdminRequired]
@@ -77,17 +87,23 @@ class PollApiController extends ApiController {
         $groupIds = $user !== null ? array_map(fn ($g) => $g->getGID(), $this->groupManager->getUserGroups($user)) : [];
         $circleIds = array_column(
             array_filter(
-                $this->pollService->getEligibleSourcesForCurrentUser(),
+                $this->voterService->getEligibleSourcesForCurrentUser(),
                 fn ($s) => $s['type'] === 'circle'
             ),
             'id'
         );
 
-        $polls = $this->pollMapper->findAllVisibleTo($groupIds, $circleIds, $uid);
+        $listedIds = $this->voterService->listedPollIds($groupIds, $circleIds, $uid);
+        $polls = $this->pollMapper->findAllVisibleTo($groupIds, $circleIds, $uid, $listedIds);
+        $listed = array_fill_keys($listedIds, true);
 
-        $result = array_map(function ($poll) use ($uid) {
+        $result = array_map(function ($poll) use ($uid, $listed) {
             $data = $poll->jsonSerialize();
-            $data['isOwner'] = $poll->getOwnerUid() === $uid;
+            $data['isOwner'] = $poll->isOwnedBy($uid);
+            // Whoever sees a poll without having created it is eligible; its creator only when listed. A poll of
+            // before the voter list has no entries: there the full check decides.
+            $data['isEligible'] = !$data['isOwner'] || isset($listed[$poll->getId()])
+                || ($poll->getSourceType() !== Constants::SOURCE_MIXED && $this->voterService->isEligible($poll, $uid));
             $data['hasVoted'] = $this->pollService->hasCurrentUserVoted($poll->getId(), $uid);
             return $data;
         }, $polls);
@@ -101,40 +117,74 @@ class PollApiController extends ApiController {
         string $title,
         string $description,
         string $mode,
-        string $sourceType,
-        string $sourceId,
         array $options,
-        int $thresholdPercent = 0,
+        array $voters = [],
+        string $sourceType = '',
+        string $sourceId = '',
+        ?int $thresholdPercent = null,
         int $maxSelections = 0,
         int $quorumPercent = 0,
         int $closesAt = 0,
-        bool $hideResults = false,
     ): DataResponse {
         if ($deny = $this->denyIfNoAccess()) {
             return $deny;
+        }
+        // Older clients send one group or Circle as sourceType/sourceId.
+        if ($voters === [] && $sourceType !== '') {
+            $voters = [['type' => $sourceType, 'id' => $sourceId]];
         }
         try {
             $poll = $this->pollService->createPoll(
                 $title,
                 $description,
                 $mode,
-                $sourceType,
-                $sourceId,
+                $voters,
                 $this->uid(),
                 $options,
                 $thresholdPercent,
                 $maxSelections,
                 $quorumPercent,
-                $closesAt > 0 ? $closesAt : null,
-                $hideResults
+                $closesAt > 0 ? $closesAt : null
             );
-            // Wahlberechtigte (außer Ersteller:in) über die neue Abstimmung informieren.
+            // Tell the eligible voters (except the creator) about the new poll.
             $recipients = array_values(array_filter(
-                $this->pollService->getEligibleVoterUids($poll),
+                $this->voterService->getEligibleVoterUids($poll),
                 fn ($recipientUid) => $recipientUid !== $this->uid()
             ));
             $this->notificationService->notifyNewPoll($poll, $recipients);
             return new DataResponse($poll->jsonSerialize(), Http::STATUS_CREATED);
+        } catch (\InvalidArgumentException $e) {
+            return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+        }
+    }
+
+    /**
+     * People search of the create wizard: Nextcloud's sharing search for accounts, so the
+     * admin's sharing settings apply.
+     */
+    #[NoAdminRequired]
+    #[UserRateLimit(limit: 300, period: 3600)]
+    public function searchPeople(string $search = ''): DataResponse {
+        if ($deny = $this->denyIfNoAccess()) {
+            return $deny;
+        }
+        return new DataResponse($this->voterService->searchPeople($search));
+    }
+
+    /**
+     * Number of distinct eligible voters of a voter list, checked as on create (without
+     * the minimum), so the wizard can say whether the vote would stay secret, and how many of the
+     * picked accounts do not count.
+     */
+    #[NoAdminRequired]
+    #[UserRateLimit(limit: 300, period: 3600)]
+    public function countVoters(array $voters = []): DataResponse {
+        if ($deny = $this->denyIfNoAccess()) {
+            return $deny;
+        }
+        try {
+            $entries = $this->voterService->normalizeVoters($voters);
+            return new DataResponse($this->voterService->countVoters($entries));
         } catch (\InvalidArgumentException $e) {
             return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
         }
@@ -145,29 +195,24 @@ class PollApiController extends ApiController {
         if ($deny = $this->denyIfNoAccess()) {
             return $deny;
         }
+        $uid = $this->uid();
         try {
-            $poll = $this->pollService->find($id);
+            $poll = $this->pollService->findFor($id, $uid);
         } catch (DoesNotExistException) {
             return new DataResponse(['error' => $this->l->t('Not found')], Http::STATUS_NOT_FOUND);
         }
-
-        $uid = $this->uid();
-        $isEligible = $this->pollService->isEligible($poll, $uid);
-        // Sichtbarkeit wie in index()/results(): nur Beteiligte (Wahlberechtigte
-        // oder Ersteller:in) dürfen Poll-Inhalte sehen. 404 statt 403, damit
-        // Fremde die Existenz einer Abstimmung nicht per ID-Enumeration bestätigen.
-        if ($poll->getOwnerUid() !== $uid && !$isEligible) {
-            return new DataResponse(['error' => $this->l->t('Not found')], Http::STATUS_NOT_FOUND);
-        }
+        // whoever is part of the poll without having created it is eligible (findFor)
+        $isEligible = !$poll->isOwnedBy($uid) || $this->voterService->isEligible($poll, $uid);
 
         $data = $poll->jsonSerialize();
         $data['options'] = $this->optionMapper->findByPoll($id);
-        $data['isOwner'] = $poll->getOwnerUid() === $uid;
+        // Who the poll is for (groups, Circles, single people) – never who voted.
+        $data['voters'] = $this->voterService->getVoterEntries($poll);
+        $data['isOwner'] = $poll->isOwnedBy($uid);
         $data['isEligible'] = $isEligible;
         $data['hasVoted'] = $this->pollService->hasCurrentUserVoted($id, $uid);
-        // Löschen darf die Ersteller:in immer. Liegt ein abgeschlossenes Ergebnis
-        // vor, wird es beim Löschen zuvor an alle Wahlberechtigten verteilt — das
-        // Flag steuert die entsprechende Warnung im Bestätigungsdialog.
+        // The creator may always delete. A recorded result goes to all eligible voters before that; the flag
+        // controls the warning about it in the confirm dialog.
         $data['canDelete'] = $data['isOwner'];
         $data['deleteDistributesResult'] = $data['isOwner'] && $this->pollService->hasRecordedResult($poll);
 
@@ -176,13 +221,16 @@ class PollApiController extends ApiController {
 
     #[NoAdminRequired]
     #[UserRateLimit(limit: 60, period: 3600)]
-    public function vote(int $id, array $payload): DataResponse {
+    public function vote(int $id, #[\SensitiveParameter] array $payload): DataResponse {
         if ($deny = $this->denyIfNoAccess()) {
             return $deny;
         }
         try {
             $this->pollService->castVote($id, $this->uid(), $payload);
             return new DataResponse(['success' => true]);
+        } catch (\InvalidArgumentException $e) {
+            // a ballot that does not fit the poll; the message names the kind of fault, never the ballot
+            return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
         } catch (\RuntimeException $e) {
             return new DataResponse(['error' => $e->getMessage()], Http::STATUS_FORBIDDEN);
         } catch (DoesNotExistException) {
@@ -191,29 +239,16 @@ class PollApiController extends ApiController {
     }
 
     /**
-     * Gemeinsames Gate für Ergebnis-Zugriff (Anzeige + Export):
-     * nur Beteiligte (Wahlberechtigte oder Ersteller:in). Zeitpunkt:
-     *  - hide_results = 1: erst NACH Schließung der Abstimmung (für alle, auch
-     *    Ersteller:in – kein Live-Zwischenstand, verhindert Beeinflussung),
-     *  - sonst: nach Schließung ODER sobald man selbst abgestimmt hat.
+     * The one gate to the results (view and export) for those who are part of the poll (findFor): only once the
+     * poll is closed (or its deadline has passed). An interim result would give away single votes: whoever reads it
+     * before and after a vote sees that vote in the difference.
      */
-    private function denyResultsAccess(Poll $poll, int $id, string $uid): ?DataResponse {
-        if ($poll->getOwnerUid() !== $uid && !$this->pollService->isEligible($poll, $uid)) {
-            return new DataResponse(['error' => $this->l->t('No access to this poll')], Http::STATUS_FORBIDDEN);
-        }
-        if ($poll->getStatus() !== Constants::STATUS_CLOSED) {
-            if ($poll->getHideResults() === 1) {
-                return new DataResponse(
-                    ['error' => $this->l->t('Results are visible only after the poll has ended')],
-                    Http::STATUS_FORBIDDEN
-                );
-            }
-            if (!$this->pollService->hasCurrentUserVoted($id, $uid)) {
-                return new DataResponse(
-                    ['error' => $this->l->t('Results are visible only after you have voted or after closing')],
-                    Http::STATUS_FORBIDDEN
-                );
-            }
+    private function denyOpenResults(Poll $poll): ?DataResponse {
+        if (!$poll->isClosed()) {
+            return new DataResponse(
+                ['error' => $this->l->t('Results are visible only after the poll has ended')],
+                Http::STATUS_FORBIDDEN
+            );
         }
         return null;
     }
@@ -224,11 +259,11 @@ class PollApiController extends ApiController {
             return $deny;
         }
         try {
-            $poll = $this->pollService->find($id);
+            $poll = $this->pollService->findFor($id, $this->uid());
         } catch (DoesNotExistException) {
             return new DataResponse(['error' => $this->l->t('Not found')], Http::STATUS_NOT_FOUND);
         }
-        if ($deny = $this->denyResultsAccess($poll, $id, $this->uid())) {
+        if ($deny = $this->denyOpenResults($poll)) {
             return $deny;
         }
 
@@ -242,15 +277,17 @@ class PollApiController extends ApiController {
             return $deny;
         }
         try {
-            $poll = $this->pollService->find($id);
+            $poll = $this->pollService->findFor($id, $this->uid());
         } catch (DoesNotExistException) {
             return new DataResponse(['error' => $this->l->t('Not found')], Http::STATUS_NOT_FOUND);
         }
-        if ($deny = $this->denyResultsAccess($poll, $id, $this->uid())) {
+        if ($deny = $this->denyOpenResults($poll)) {
             return $deny;
         }
 
-        $csv = $this->exportService->toCsv($poll, $this->pollService->getResults($id), $this->l);
+        $closedOn = $this->readerDate->day($poll->closingTime(), $this->uid(), $this->l->getLanguageCode());
+        $region = $this->readerDate->region($this->uid(), $this->l->getLanguageCode());
+        $csv = $this->exportService->toCsv($poll, $this->pollService->getResults($id), $this->l, $closedOn, $region);
         return new DataDownloadResponse($csv, $this->l->t('poll-%s.csv', [(string)$id]), 'text/csv; charset=UTF-8');
     }
 
@@ -260,9 +297,12 @@ class PollApiController extends ApiController {
             return $deny;
         }
         try {
-            $poll = $this->pollService->closePoll($id, $this->uid());
-            $this->notificationService->clearForPoll($id);
-            $this->notificationService->notifyResultsAvailable($poll, $this->pollService->getEligibleVoterUids($poll));
+            [$poll, $closedNow] = $this->pollService->closePoll($id, $this->uid());
+            // Closed before (another tab, the background job): everybody has been told.
+            if ($closedNow) {
+                $this->notificationService->clearForPoll($id);
+                $this->notificationService->notifyResultsAvailable($poll, $this->voterService->getEligibleVoterUids($poll));
+            }
             return new DataResponse($poll->jsonSerialize());
         } catch (\RuntimeException $e) {
             return new DataResponse(['error' => $e->getMessage()], Http::STATUS_FORBIDDEN);
@@ -271,36 +311,43 @@ class PollApiController extends ApiController {
         }
     }
 
+    /**
+     * The number of votes that deleting the poll destroys, for the creator's delete dialog and for nobody else: the
+     * one count of votes there is before a poll ends. On its own and limited, so it is no live view of who votes when;
+     * the dialog works without it.
+     */
+    #[NoAdminRequired]
+    #[UserRateLimit(limit: 20, period: 3600)]
+    public function votesToLose(int $id): DataResponse {
+        if ($deny = $this->denyIfNoAccess()) {
+            return $deny;
+        }
+        try {
+            $poll = $this->pollService->findFor($id, $this->uid());
+        } catch (DoesNotExistException) {
+            return new DataResponse(['error' => $this->l->t('Not found')], Http::STATUS_NOT_FOUND);
+        }
+        if (!$poll->isOwnedBy($this->uid())) {
+            return new DataResponse(['error' => $this->l->t('Not allowed')], Http::STATUS_FORBIDDEN);
+        }
+        return new DataResponse(['votes' => $this->pollService->countVotes($poll)]);
+    }
+
     #[NoAdminRequired]
     public function destroy(int $id): DataResponse {
         if ($deny = $this->denyIfNoAccess()) {
             return $deny;
         }
         try {
-            $poll = $this->pollService->find($id);
-            // Ersteller:in-Prüfung ZUERST — vor jeder Verteilung —, damit Fremde
-            // nicht per DELETE einen Ergebnis-Versand auslösen können.
-            if ($poll->getOwnerUid() !== $this->uid()) {
+            $poll = $this->pollService->findFor($id, $this->uid());
+            // Check for the creator FIRST, before anything is sent, so nobody else can make a DELETE send the
+            // result.
+            if (!$poll->isOwnedBy($this->uid())) {
                 return new DataResponse(['error' => $this->l->t('Not allowed')], Http::STATUS_FORBIDDEN);
             }
-            $recipients = $this->pollService->getEligibleVoterUids($poll);
-            if ($this->pollService->hasRecordedResult($poll)) {
-                // Abgeschlossen + Stimmen: Ergebnis VOR dem Löschen an alle
-                // Wahlberechtigten verteilen (E-Mail CSV + Übersicht), alte offene
-                // Hinweise entfernen, dann bleibende Ergebnis-Benachrichtigung senden.
-                $results = $this->pollService->getResults($id);
-                $this->resultMailService->broadcast($poll, $results, $recipients);
-                $this->notificationService->clearForPoll($id);
-                $this->notificationService->notifyResultsDistributed(
-                    $poll,
-                    $recipients,
-                    fn (string $uid): string => $this->resultMailService->summaryFor($uid, $poll, $results)
-                );
-            } else {
-                // Leere/offene Abstimmung: nur offene Hinweise aufräumen.
-                $this->notificationService->clearForPoll($id);
-            }
+            $recipients = $this->distribution->beforeDeleting($poll, $this->uid());
             $this->pollService->deletePoll($id, $this->uid());
+            $this->distribution->afterDeleting($poll, $recipients);
             return new DataResponse(['success' => true]);
         } catch (\RuntimeException $e) {
             return new DataResponse(['error' => $e->getMessage()], Http::STATUS_FORBIDDEN);

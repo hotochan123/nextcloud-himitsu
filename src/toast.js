@@ -1,6 +1,5 @@
-// Zentrale Toast-Helfer. Nutzen die von Nextcloud-Core global bereitgestellte
-// OCP.Toast-API (entspricht @nextcloud/dialogs), damit wir diese nicht separat
-// bündeln müssen. Alle Aufrufe sind null-sicher.
+// Messages to the user. They use the OCP.Toast API that Nextcloud's core provides globally (the same as
+// @nextcloud/dialogs), so it need not be bundled here. Every call is safe without it.
 
 import { t } from './l10n.js'
 
@@ -25,7 +24,12 @@ export function showError(message) {
 	}
 }
 
-// Zieht die Server-Fehlermeldung aus einem Axios-Fehler, sonst Fallback.
+// The server's message from an axios error, else the fallback.
 export function apiError(error, fallback) {
 	return error?.response?.data?.error || fallback || t('himitsu', 'An error occurred.')
+}
+
+/** What a page keeps of a failed request while it says so: the server's reason, '' without one. */
+export function failureOf(error) {
+	return { reason: apiError(error, ' ').trim() }
 }

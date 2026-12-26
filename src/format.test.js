@@ -20,14 +20,20 @@ afterEach(() => {
 test('German: closed without deadline', () => {
 	assert.deepEqual(formatDeadline(0, 'closed'), { label: 'Geschlossen', tone: 'neutral', icon: 'check-circle' })
 	assert.deepEqual(formatDeadline(null, 'closed'), { label: 'Geschlossen', tone: 'neutral', icon: 'check-circle' })
+	assert.deepEqual(formatDeadline(0, 'closed', null), { label: 'Geschlossen', tone: 'neutral', icon: 'check-circle' })
 })
 
-test('German: closed with deadline shows the date with year', () => {
-	assert.deepEqual(formatDeadline(at(2026, 9, 31, 18, 0), 'closed'), { label: 'Geschlossen am 31.10.2026', tone: 'neutral', icon: 'check-circle' })
+test('German: closed before the time was stored: no date, not the deadline', () => {
+	assert.equal(formatDeadline(at(2026, 9, 31, 18, 0), 'closed', null).label, 'Geschlossen')
 })
 
-test('German: closed with an invalid deadline', () => {
-	assert.equal(formatDeadline(Number.MAX_VALUE, 'closed').label, 'Geschlossen')
+test('German: closed shows the day it closed with year, with or without a deadline', () => {
+	assert.equal(formatDeadline(at(2026, 11, 31, 18, 0), 'closed', at(2026, 9, 31, 18, 0)).label, 'Geschlossen am 31.10.2026')
+	assert.deepEqual(formatDeadline(0, 'closed', at(2026, 9, 31, 18, 0)), { label: 'Geschlossen am 31.10.2026', tone: 'neutral', icon: 'check-circle' })
+})
+
+test('German: closed at an invalid time', () => {
+	assert.equal(formatDeadline(0, 'closed', Number.MAX_VALUE).label, 'Geschlossen')
 })
 
 test('German: open without deadline', () => {
@@ -66,7 +72,7 @@ test('German: closes in 7 days or later: date with year, neutral', () => {
 test('English: closed, no deadline, passed', () => {
 	useEnglish()
 	assert.equal(formatDeadline(0, 'closed').label, 'Closed')
-	assert.equal(formatDeadline(at(2026, 9, 31, 18, 0), 'closed').label, 'Closed on 10/31/2026')
+	assert.equal(formatDeadline(at(2026, 11, 31, 18, 0), 'closed', at(2026, 9, 31, 18, 0)).label, 'Closed on 10/31/2026')
 	assert.equal(formatDeadline(0, 'open').label, 'No deadline')
 	assert.equal(formatDeadline(at(2026, 10, 4, 9, 59), 'open').label, 'Deadline passed')
 })

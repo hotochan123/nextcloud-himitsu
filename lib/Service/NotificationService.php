@@ -32,13 +32,23 @@ class NotificationService {
 
     /**
      * Abstimmung ist beendet, das Ergebnis ist ab jetzt einsehbar.
-     * Empfänger sind IMMER alle Wahlberechtigten (nie nur die, die abgestimmt
-     * haben) — sonst ließe sich aus dem Empfängerkreis die Teilnahme ableiten.
+     * Empfänger sind IMMER alle Wahlberechtigten, an der Frist auch die
+     * Ersteller:in (nie nur die, die abgestimmt haben) — sonst ließe sich aus dem Empfängerkreis die Teilnahme ableiten.
      *
      * @param string[] $recipientUids
+     * @param bool $endedWithAccount it ended early because the creator's account was deleted: the text says so
      */
-    public function notifyResultsAvailable(Poll $poll, array $recipientUids): void {
-        $this->notifyAll($poll, $recipientUids, 'results_available');
+    public function notifyResultsAvailable(Poll $poll, array $recipientUids, bool $endedWithAccount = false): void {
+        $this->notifyAll($poll, $recipientUids, $endedWithAccount ? 'ended_with_account' : 'results_available');
+    }
+
+    /**
+     * An open poll was deleted: there is no result, and nothing in here says whether anybody had voted.
+     *
+     * @param string[] $recipientUids all eligible voters, never only those who voted
+     */
+    public function notifyDeletedBeforeEnd(Poll $poll, array $recipientUids): void {
+        $this->notifyAll($poll, $recipientUids, 'deleted_before_end');
     }
 
     /**

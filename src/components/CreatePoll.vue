@@ -1,334 +1,149 @@
 <template>
-	<div class="sv-create">
-		<h2 id="sv-create-title" class="sv-t-h2 sv-create__title">{{ t('himitsu', 'New poll') }}</h2>
+	<div class="sv-create" :lang="lang" @keydown.esc="onEscape">
+		<!-- Stays at the top while the step scrolls below it; the dialog's own close button stands on it -->
+		<div class="sv-create__head">
+			<h2 id="sv-create-title" class="sv-t-h2">{{ t('himitsu', 'New poll') }}</h2>
+			<p v-if="noAccess" class="sv-hint sv-hint--warn sv-create__lost" role="alert">
+				<SvIcon name="alert" /> {{ t('himitsu', 'No access to Himitsu') }}
+			</p>
+		</div>
 		<p class="sv-t-sm sv-create__sub">
-			{{ t('himitsu', 'Anonymous & binding — votes are stored under a pseudonym (a token instead of a name).') }}
+			{{ t('himitsu', 'Secret & binding — votes are stored pseudonymously (a token instead of a name).') }}
 		</p>
 
 		<!-- Stepper -->
 		<nav class="sv-stepper" :aria-label="t('himitsu', 'Progress')">
 			<template v-for="(s, idx) in steps" :key="s.n">
 				<button type="button" class="sv-step"
-					:class="{ 'sv-step--active': step === s.n, 'sv-step--done': s.n < unlocked && step !== s.n }"
-					:data-clickable="s.n <= unlocked" :disabled="s.n > unlocked" @click="goStep(s.n)">
+					:class="{ 'sv-step--active': step === s.n, 'sv-step--done': isDone(s.n) }"
+					:data-clickable="canGoTo(s.n)" :disabled="submitting || !canGoTo(s.n)" @click="goStep(s.n)">
 					<span class="sv-step__num">
-						<SvIcon v-if="s.n < unlocked && step !== s.n" name="check" />
+						<SvIcon v-if="isDone(s.n)" name="check" />
 						<template v-else>{{ s.n }}</template>
 					</span>
 					<span class="sv-step__title">{{ s.title }}</span>
 				</button>
 				<span v-if="idx < steps.length - 1" class="sv-step-line"
-					:class="{ 'sv-step-line--done': unlocked > s.n }"></span>
+					:class="{ 'sv-step-line--done': unlocked > s.n && canGoTo(s.n + 1) }"></span>
 			</template>
 		</nav>
 
-		<!-- SCHRITT 1 · ECKDATEN -->
+		<!-- Step 1: basics -->
 		<div v-if="step === 1" role="group" :aria-label="t('himitsu', 'Step 1: Basics')">
 			<h3 ref="head1" tabindex="-1" class="sv-step-h">{{ t('himitsu', 'Basics') }}</h3>
 			<p class="sv-step-sub">{{ t('himitsu', 'What is it about, which method, who votes?') }}</p>
 
-			<div class="sv-field">
-				<label for="sv-title">{{ t('himitsu', 'Title') }} <span class="sv-req" aria-hidden="true">*</span><span class="sv-sr-only">{{ t('himitsu', 'Required field') }}</span></label>
-				<input id="sv-title" v-model="title" type="text" class="sv-input" :placeholder="t('himitsu', 'What is the vote about?')">
-			</div>
-
-			<div class="sv-field">
-				<label for="sv-desc">{{ t('himitsu', 'Description') }} <span class="sv-t-sm">{{ t('himitsu', '(optional)') }}</span></label>
-				<textarea id="sv-desc" v-model="description" class="sv-input" rows="3"
-					:placeholder="t('himitsu', 'Context, so that everyone can decide informed.')"></textarea>
-			</div>
-
-			<fieldset class="sv-fieldset">
-				<legend>{{ t('himitsu', 'Voting method') }} <span class="sv-req" aria-hidden="true">*</span></legend>
-				<p class="sv-group-label">{{ t('himitsu', 'Majority vote') }}</p>
-				<div class="sv-modegrid">
-					<label v-for="m in majorityModes" :key="m.id" class="sv-mode-card" :class="{ 'sv-mode-card--on': mode === m.id }">
-						<input v-model="mode" type="radio" name="sv-mode" :value="m.id">
-						<span>
-							<span class="sv-mode-card__title">{{ m.label }}</span>
-							<span class="sv-mode-card__desc">{{ m.card }}</span>
-						</span>
-					</label>
-				</div>
-				<p class="sv-group-label">{{ t('himitsu', 'Consensus & preference') }}</p>
-				<div class="sv-modegrid">
-					<label v-for="m in consensusModes" :key="m.id" class="sv-mode-card" :class="{ 'sv-mode-card--on': mode === m.id }">
-						<input v-model="mode" type="radio" name="sv-mode" :value="m.id">
-						<span>
-							<span class="sv-mode-card__title">{{ m.label }}</span>
-							<span class="sv-mode-card__desc">{{ m.card }}</span>
-						</span>
-					</label>
-				</div>
-				<p class="sv-notice sv-notice--info sv-mode-note">
-					<SvIcon name="info" />
-					<span><b>{{ currentMode.label }}</b>{{ currentMode.note }}</span>
-				</p>
-			</fieldset>
-
-			<div v-if="mode === 'resistance'" class="sv-field">
-				<label for="sv-threshold">{{ t('himitsu', 'Highest allowed average resistance') }}</label>
-				<input id="sv-threshold" v-model.number="thresholdDisplay" type="number" min="0" max="10" step="1" class="sv-input">
-				<p class="sv-hint">{{ t('himitsu', 'Scale 0–10 — the same as when voting.') }}</p>
-			</div>
-
-			<div v-if="mode === 'multiple_choice'" class="sv-field">
-				<label for="sv-maxsel">{{ t('himitsu', 'Maximum number of options to pick') }}</label>
-				<input id="sv-maxsel" type="number" min="2" class="sv-input"
-					:value="String(maxSelections)" @input="onMaxSelectionsInput($event.target.value)">
-				<p class="sv-hint">
-					{{ t('himitsu', 'Eligible voters may tick up to {max} of {count} options (they do not have to pick that many).', { max: clampedMaxSelections, count: optionCount }) }}
-				</p>
-			</div>
-
-			<div class="sv-field">
-				<label for="sv-source">{{ t('himitsu', 'Team') }} <span class="sv-req" aria-hidden="true">*</span></label>
-				<div class="sv-select-wrap">
-					<select id="sv-source" v-model="selectedSource" class="sv-select">
-						<option :value="null" disabled>{{ t('himitsu', 'Choose a group or Circle …') }}</option>
-						<option v-for="s in sourceOptions" :key="s.id" :value="s">{{ s.label }}</option>
-					</select>
-					<SvIcon name="users" />
-				</div>
-				<p class="sv-hint">{{ t('himitsu', 'Only members of this team may vote and see the poll.') }}</p>
-			</div>
-
-			<div class="sv-row2">
-				<div class="sv-field">
-					<label for="sv-quorum">{{ t('himitsu', 'Minimum turnout') }}</label>
-					<input id="sv-quorum" type="number" min="0" max="100" step="5" class="sv-input"
-						:value="String(quorumPercent)" @input="onQuorumInput($event.target.value)">
-					<p class="sv-hint">{{ t('himitsu', 'In percent · 0 = none.') }}</p>
-				</div>
-				<div class="sv-field">
-					<label for="sv-closesat">{{ t('himitsu', 'Deadline') }} <span class="sv-t-sm">{{ t('himitsu', '(optional)') }}</span></label>
-					<div class="sv-select-wrap">
-						<input id="sv-closesat" v-model="closesAt" type="datetime-local" class="sv-input">
-						<SvIcon name="calendar" />
-					</div>
-					<div class="sv-quickset" role="group" :aria-label="t('himitsu', 'Set a deadline quickly')">
-						<button type="button" @click="setQuickDeadline(1)">{{ t('himitsu', 'In 24 h') }}</button>
-						<button type="button" @click="setQuickDeadline(3)">{{ t('himitsu', 'In 3 days') }}</button>
-						<button type="button" @click="setQuickDeadline(7)">{{ t('himitsu', 'In 1 week') }}</button>
-					</div>
-					<p v-if="deadlinePreview" class="sv-deadline-preview">
-						<SvIcon name="clock" /> {{ t('himitsu', 'Closes {when} · {date}', { when: deadlinePreview.rel, date: deadlinePreview.abs }) }}
-					</p>
-				</div>
-			</div>
-
-			<div class="sv-field sv-toggle-field">
-				<NcCheckboxRadioSwitch v-model="hideResults" type="switch">
-					{{ t('himitsu', 'Show results only after the poll has ended') }}
-				</NcCheckboxRadioSwitch>
-				<p class="sv-hint">
-					{{ hideResults
-						? t('himitsu', 'Nobody – not even you – sees interim results. The results become visible only after closing.')
-						: t('himitsu', 'By default, eligible voters see the results as soon as they have voted themselves.') }}
-				</p>
-			</div>
+			<WizardBasics ref="basics" :draft="draft" :hints="hints">
+				<template #voters>
+					<WizardVoters :draft="draft" :hint="hints.voters" @left="heldByVoterText" @reload="voters.load()" @recount="voters.count()" />
+				</template>
+			</WizardBasics>
 
 			<div class="sv-wizfoot">
-				<button type="button" class="sv-btn sv-btn--tertiary" :disabled="submitting" @click="$emit('cancel')">
+				<button type="button" class="sv-btn sv-btn--tertiary" :disabled="submitting" @click="leave">
 					{{ t('himitsu', 'Cancel') }}
 				</button>
 				<div class="sv-wizfoot__next">
-					<button type="button" class="sv-btn sv-btn--primary" :disabled="!step1Valid" @click="next">
+					<button type="button" class="sv-btn sv-btn--primary" :disabled="nextLocked" @click="next">
 						{{ t('himitsu', 'Next: Options') }} <SvIcon name="arrow" />
 					</button>
-					<p v-if="!step1Valid" class="sv-hint sv-hint--warn">
-						<SvIcon name="alert" /> {{ t('himitsu', 'Title and team are needed to continue.') }}
+					<p v-if="noAccess" class="sv-hint sv-hint--warn">
+						<SvIcon name="alert" /> {{ lostHint }}
+					</p>
+					<p v-else-if="step1Hint" class="sv-hint sv-hint--warn">
+						<SvIcon name="alert" /> {{ step1Hint }}
 					</p>
 				</div>
 			</div>
 		</div>
 
-		<!-- SCHRITT 2 · OPTIONEN -->
+		<!-- Step 2: options -->
 		<div v-else-if="step === 2" role="group" :aria-label="t('himitsu', 'Step 2: Options')">
 			<h3 ref="head2" tabindex="-1" class="sv-step-h">{{ t('himitsu', 'Options') }}</h3>
-			<p class="sv-step-sub">{{ t('himitsu', 'What can people vote for? At least two options.') }}</p>
+			<p class="sv-step-sub">{{ oneIsEnough
+				? t('himitsu', 'What can people vote for? One option is enough.')
+				: t('himitsu', 'What can people vote for? At least two options.') }}</p>
 
-			<div class="sv-opts">
-				<div v-for="(opt, i) in options" :key="i" class="sv-opt-row"
-					:class="{ 'sv-opt-row--dragging': dragIndex === i }" @dragover.prevent="onDragOver(i)">
-					<button type="button" class="sv-iconbtn sv-opt-drag" draggable="true"
-						:aria-label="t('himitsu', 'Move option {number}', { number: i + 1 })"
-						:title="t('himitsu', 'Drag, or sort with the arrow keys ↑ / ↓')"
-						@dragstart="onDragStart(i, $event)" @dragend="onDragEnd"
-						@keydown.up.prevent="moveOption(i, -1)" @keydown.down.prevent="moveOption(i, 1)">
-						<SvIcon name="drag" />
-					</button>
-					<label :for="`sv-opt-${i}`" class="sv-sr-only">{{ t('himitsu', 'Option {number}', { number: i + 1 }) }}</label>
-					<input :id="`sv-opt-${i}`" class="sv-input" :value="options[i]"
-						:placeholder="t('himitsu', 'Option {number}', { number: i + 1 })" @input="setOption(i, $event.target.value)">
-					<button v-if="options.length > 2" type="button" class="sv-iconbtn"
-						:aria-label="t('himitsu', 'Remove option {number}', { number: i + 1 })" @click="removeOption(i)">
-						<SvIcon name="trash" />
-					</button>
-				</div>
-				<button type="button" class="sv-btn sv-btn--secondary sv-opts__add" @click="addOption">
-					<SvIcon name="plus" /> {{ t('himitsu', 'Add option') }}
-				</button>
-				<p class="sv-hint sv-opts__help">
-					<SvIcon name="drag" /> {{ t('himitsu', 'Change the order: drag the handle — or reach the handle with Tab and move it with ↑ / ↓.') }}
-				</p>
-			</div>
-
-			<p v-if="currentMode.kind === 'ranked'" class="sv-notice sv-notice--neutral sv-opts__rank-note">
-				<SvIcon name="info" />
-				<span><b>{{ t('himitsu', 'Handle for sorting') }}</b>{{ t('himitsu', 'The order here is only the starting view — eligible voters sort the options themselves when voting.') }}</span>
-			</p>
+			<WizardOptions :draft="draft" :hints="optionHints" />
 
 			<div class="sv-wizfoot">
 				<button type="button" class="sv-btn sv-btn--secondary" @click="goStep(1)">
 					<SvIcon name="arrow" extra-class="sv-flip" /> {{ t('himitsu', 'Back') }}
 				</button>
-				<div class="sv-wizfoot__next">
-					<button type="button" class="sv-btn sv-btn--primary" :disabled="!step2Valid" @click="next">
+				<div class="sv-wizfoot__next sv-wizfoot__next--steady">
+					<button type="button" class="sv-btn sv-btn--primary" :disabled="nextLocked" @click="next">
 						{{ t('himitsu', 'Next: Preview') }} <SvIcon name="arrow" />
 					</button>
-					<p v-if="!step2Valid" class="sv-hint sv-hint--warn">
-						<SvIcon name="alert" /> {{ t('himitsu', 'Fill in at least 2 options.') }}
+					<p v-if="noAccess" class="sv-hint sv-hint--warn">
+						<SvIcon name="alert" /> {{ lostHint }}
 					</p>
+					<p v-else-if="!step1Valid" class="sv-hint sv-hint--warn">
+						<SvIcon name="alert" /> {{ t('himitsu', 'The deadline has passed. Set a new one in step 1 (Basics).') }}
+					</p>
+					<p v-else-if="!step2Valid" class="sv-hint sv-hint--warn">
+						<SvIcon name="alert" /> {{ optionsHint }}
+					</p>
+					<p v-if="fewerOptions" class="sv-hint sv-fewer">
+						<SvIcon name="info" /> {{ fewerOptions }}
+					</p>
+					<p class="hidden-visually" role="status">{{ fewerOptions }}</p>
 				</div>
 			</div>
 		</div>
 
-		<!-- SCHRITT 3 · VORSCHAU & ERSTELLEN — Live-Stimmzettel + Zusammenfassung -->
+		<!-- Step 3: preview and create -->
 		<div v-else role="group" :aria-label="t('himitsu', 'Step 3: Preview and create')">
 			<h3 ref="head3" tabindex="-1" class="sv-step-h">{{ t('himitsu', 'Preview & create') }}</h3>
 			<p class="sv-step-sub">{{ t('himitsu', 'This is how eligible voters see the poll. Is everything right?') }}</p>
-			<p class="sv-hint sv-preview__note">
-				<SvIcon name="info" /> {{ t('himitsu', 'Only for checking — nothing is saved yet. Only “Create poll” creates it for good.') }}
-			</p>
-
-			<div class="sv-pv-cols">
-				<!-- LINKS · Ansicht der Wahlberechtigten -->
-				<div role="group" aria-labelledby="sv-pv-viewlabel">
-					<p id="sv-pv-viewlabel" class="sv-group-label sv-summary-label">
-						<SvIcon name="eye" extra-class="sv-pv-eye" /> {{ t('himitsu', 'What eligible voters see') }}
-					</p>
-
-					<div class="sv-preview">
-						<p class="sv-pv-title">{{ title.trim() || '—' }}</p>
-						<p class="sv-notice sv-notice--info sv-pv-note">
-							<SvIcon name="info" extra-class="sv-ico" />
-							<span><b>{{ currentMode.label }}</b>{{ currentMode.note }}</span>
-						</p>
-
-						<!-- radio: einfache / absolute / Zweidrittelmehrheit -->
-						<div v-if="currentMode.kind === 'radio'" class="sv-pv-body">
-							<div v-for="(text, i) in previewOptions" :key="i" class="sv-pv-choice">
-								<span class="sv-dotc sv-dotc--radio" aria-hidden="true"></span>
-								<span class="sv-pv-lbl">{{ text }}</span>
-							</div>
-						</div>
-
-						<!-- check: Mehrfachauswahl -->
-						<div v-else-if="currentMode.kind === 'check'" class="sv-pv-body">
-							<p class="sv-pv-legend sv-pv-legend--lead">{{ multiChoiceLead }}</p>
-							<div v-for="(text, i) in previewOptions" :key="i" class="sv-pv-choice">
-								<span class="sv-dotc sv-dotc--box" aria-hidden="true"></span>
-								<span class="sv-pv-lbl">{{ text }}</span>
-							</div>
-						</div>
-
-						<!-- slider: Widerstandsabfrage -->
-						<div v-else-if="currentMode.kind === 'slider'" class="sv-pv-body">
-							<div v-for="(text, i) in previewOptions" :key="i" class="sv-pv-slider">
-								<div class="sv-pv-slider-top">
-									<span class="sv-pv-sname">{{ text }}</span>
-									<span class="sv-num sv-pv-sval">0 / 10</span>
-								</div>
-								<input class="sv-pv-range" type="range" min="0" max="10" value="0" disabled
-									:aria-label="t('himitsu', 'Resistance to “{option}” (preview)', { option: text })">
-								<div class="sv-pv-ticks" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
-								<p class="sv-pv-legend">{{ t('himitsu', '0 = no resistance · 10 = veto') }}</p>
-							</div>
-						</div>
-
-						<!-- consent: Zustimmung / Bedenken / Einspruch -->
-						<div v-else-if="currentMode.kind === 'consent'" class="sv-pv-body">
-							<div v-for="(text, i) in previewOptions" :key="i" class="sv-pv-consent">
-								<div class="sv-pv-oname">{{ text }}</div>
-								<div class="sv-pv-seg" role="group" :aria-label="t('himitsu', 'Consent to “{option}” (preview)', { option: text })">
-									<span v-for="seg in consentSegments" :key="seg.value" class="sv-pv-seg__item"
-										:class="{ 'sv-pv-seg__item--on': seg.value === 'yes' }">
-										<SvIcon :name="seg.icon" /> {{ seg.label }}
-									</span>
-								</div>
-							</div>
-						</div>
-
-						<!-- ranked: Rangfolge -->
-						<div v-else-if="currentMode.kind === 'ranked'" class="sv-pv-body">
-							<div v-for="(text, i) in previewOptions" :key="i" class="sv-pv-choice">
-								<span class="sv-chip sv-chip--accent sv-rank">{{ i + 1 }}</span>
-								<span class="sv-pv-lbl">{{ text }}</span>
-								<span class="sv-iconbtn sv-pv-iconbtn" aria-hidden="true"
-									:class="{ 'sv-pv-iconbtn--off': i === 0 }">
-									<SvIcon name="up" />
-								</span>
-								<span class="sv-iconbtn sv-pv-iconbtn" aria-hidden="true"
-									:class="{ 'sv-pv-iconbtn--off': i === previewOptions.length - 1 }">
-									<SvIcon name="down" />
-								</span>
-							</div>
-						</div>
-
-						<!-- Fuß: nur-optischer, deaktivierter Abschluss-Button -->
-						<button type="button" class="sv-btn sv-btn--primary sv-pv-submit" disabled tabindex="-1" aria-hidden="true">
-							<SvIcon name="lock" /> {{ t('himitsu', 'Cast binding vote') }}
-						</button>
-					</div>
-				</div>
-
-				<!-- RECHTS · Zusammenfassung -->
-				<div role="group" aria-labelledby="sv-pv-sumlabel">
-					<p id="sv-pv-sumlabel" class="sv-group-label sv-summary-label">{{ t('himitsu', 'Summary') }}</p>
-					<div class="sv-preview">
-						<dl class="sv-summary">
-							<template v-for="row in summaryRows" :key="row[0]">
-								<dt>{{ row[0] }}</dt>
-								<dd>{{ row[1] }}</dd>
-							</template>
-						</dl>
-					</div>
-				</div>
-			</div>
+			<WizardPreview :draft="draft" />
 
 			<div class="sv-wizfoot">
 				<button type="button" class="sv-btn sv-btn--secondary" :disabled="submitting" @click="goStep(2)">
 					<SvIcon name="arrow" extra-class="sv-flip" /> {{ t('himitsu', 'Back') }}
 				</button>
-				<button type="button" class="sv-btn sv-btn--primary" :disabled="submitting" @click="submit">
-					<SvIcon v-if="submitting" name="spinner" extra-class="sv-spin" />
-					<SvIcon v-else name="check" />
-					{{ submitting ? t('himitsu', 'Creating …') : t('himitsu', 'Create poll') }}
-				</button>
+				<div class="sv-wizfoot__next">
+					<button ref="create" type="button" class="sv-btn sv-btn--primary" :disabled="submitting || noAccess || !step1Valid" @click="submit">
+						<SvIcon v-if="submitting" name="spinner" extra-class="sv-spin" />
+						<SvIcon v-else name="check" />
+						{{ submitting ? t('himitsu', 'Creating …') : t('himitsu', 'Create poll') }}
+					</button>
+					<!-- Only the deadline can go wrong by itself, while the wizard stays open -->
+					<p v-if="noAccess" class="sv-hint sv-hint--warn">
+						<SvIcon name="alert" /> {{ lostHint }}
+					</p>
+					<p v-else-if="!submitting && !step1Valid" class="sv-hint sv-hint--warn">
+						<SvIcon name="alert" /> {{ t('himitsu', 'The deadline has passed. Set a new one in step 1 (Basics).') }}
+					</p>
+				</div>
 			</div>
 		</div>
+
+		<SmallDialog v-if="dialog === 'discard'" :show="dialogShown" class="sv-discard" label-id="sv-discard-title" :title="t('himitsu', 'Discard draft?')" @cancel="hideDialog">
+			<p class="sv-discard__text">{{ t('himitsu', 'The poll has not been created yet. Everything entered so far will be lost.') }}</p>
+			<template #actions>
+				<button type="button" class="sv-btn sv-btn--secondary" @click="hideDialog">{{ t('himitsu', 'Keep editing') }}</button>
+				<button type="button" class="sv-btn sv-btn--danger-solid" @click="discard">{{ t('himitsu', 'Discard') }}</button>
+			</template>
+		</SmallDialog>
 	</div>
 </template>
 
 <script>
-import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import SmallDialog from './SmallDialog.vue'
 import SvIcon from './SvIcon.vue'
+import WizardBasics from './WizardBasics.vue'
+import WizardOptions from './WizardOptions.vue'
+import WizardPreview from './WizardPreview.vue'
+import WizardVoters from './WizardVoters.vue'
+import access, { holdsPage } from '../access.js'
 import api from '../api.js'
 import { showSuccess, showError, apiError } from '../toast.js'
-import { getCanonicalLocale } from '@nextcloud/l10n'
-import { n, t } from '../l10n.js'
-import {
-	MODES,
-	step1Valid,
-	step2Valid,
-	filledOptions,
-	maxSelectable,
-	clampMaxSelections,
-	parseMaxSelectionsInput,
-	clampQuorum,
-	buildCreatePayload,
-} from '../pollRules.js'
+import { dialogMixin } from '../dialog.js'
+import { languageTag, t } from '../l10n.js'
+import { voterList } from '../voterList.js'
+import { newDraft } from '../wizardDraft.js'
+import { basicsDone, basicsHint, basicsHints, optionHints, optionsHint } from '../wizardHints.js'
+import { buildCreatePayload, draftContent, fewerOptionsNote, filledOptions, minOptions, optionRows, optionsProblem } from '../pollRules.js'
 
 const STEPS = [
 	{ n: 1, get title() { return t('himitsu', 'Basics') } },
@@ -336,144 +151,156 @@ const STEPS = [
 	{ n: 3, get title() { return t('himitsu', 'Preview') } },
 ]
 
+const CLOCK = 5000 // ms: how often the open wizard checks whether its deadline has passed
+
+/**
+ * The create wizard: holds the draft (wizardDraft.js) and leads through its steps, one component each, up to sending or
+ * closing it.
+ */
 export default {
 	name: 'CreatePoll',
-	components: { NcCheckboxRadioSwitch, SvIcon },
-	emits: ['cancel', 'created'],
+	components: { SmallDialog, SvIcon, WizardBasics, WizardOptions, WizardPreview, WizardVoters },
+	mixins: [dialogMixin, holdsPage(access)],
+	emits: ['busy', 'cancel', 'created'],
 	data() {
 		return {
+			// the account language: the browser hyphenates option texts and group names in it
+			lang: languageTag(),
 			steps: STEPS,
 			step: 1,
 			unlocked: 1,
 			submitting: false,
-			title: '',
-			description: '',
-			mode: 'simple_majority',
-			sourceOptions: [],
-			selectedSource: null,
-			// Anzeige-Skala 0–10; beim Senden ×10 → Payload thresholdPercent 0–100
-			// (Default-Anzeige 5 entspricht dem bisherigen thresholdPercent 50).
-			thresholdDisplay: 5,
-			maxSelections: 2,
-			maxSelectionsTouched: false, // sobald true, nicht mehr automatisch mit der Optionsanzahl mitwachsen
-			quorumPercent: 0,
-			closesAt: '', // datetime-local-String, leer = keine Frist
-			hideResults: false, // Ergebnisse bis zum Ende der Abstimmung verbergen
-			options: ['', ''],
-			dragIndex: null, // Quell-Index während Drag & Drop der Optionen
+			draft: newDraft(),
 		}
 	},
 	computed: {
-		majorityModes() {
-			return MODES.filter(m => m.group === 'majority')
+		// The access was taken away: nothing can be created any more, the wizard only keeps its texts until it is closed.
+		noAccess: () => access.lost,
+		lostHint: () => t('himitsu', 'The poll can no longer be created. The text stays here to be copied until this window is closed.'),
+		nextLocked() {
+			return this.noAccess ? !this.canGoTo(this.step + 1) : !this.step1Valid || (this.step === 2 && !this.step2Valid)
 		},
-		consensusModes() {
-			return MODES.filter(m => m.group === 'consensus')
+		hints() {
+			return basicsHints(this.draft)
 		},
-		currentMode() {
-			return MODES.find(m => m.id === this.mode) || MODES[0]
-		},
-		// Schritt 1 gültig, sobald Titel und Team gesetzt sind (Optionen prüft Schritt 2).
 		step1Valid() {
-			return step1Valid(this.title, this.selectedSource)
+			return basicsDone(this.draft, this.hints)
 		},
-		// Schritt 2 gültig, sobald mindestens 2 Optionen befüllt sind.
+		step1Hint() {
+			return basicsHint(this.draft, this.hints)
+		},
+		oneIsEnough() {
+			return minOptions(this.draft.mode) === 1
+		},
+		optionHints() {
+			return optionHints(this.draft.options)
+		},
 		step2Valid() {
-			return step2Valid(this.options)
+			return optionsProblem(this.draft.options, this.draft.mode) === null
 		},
-		// Anzahl tatsächlich befüllter Optionen (leere Zeilen werden beim Absenden verworfen)
+		optionsHint() {
+			return optionsHint(this.draft.options, this.draft.mode)
+		},
+		// Options that are filled in; empty rows are dropped when the poll is sent.
 		optionCount() {
-			return filledOptions(this.options).length
+			return filledOptions(this.draft.options).length
 		},
-		// Obergrenze für die Stimmenzahl: mind. 2, höchstens Anzahl der Optionen
-		maxSelectable() {
-			return maxSelectable(this.optionCount)
-		},
-		// Auf den gültigen Bereich [2, maxSelectable] geklemmter Wert
-		clampedMaxSelections() {
-			return clampMaxSelections(this.maxSelections, this.optionCount)
-		},
-		// Frist relativ + absolut (null = keine/ungültige Frist). Basis für Vorschau + Zusammenfassung.
-		deadlinePreview() {
-			if (!this.closesAt) {
-				return null
-			}
-			const d = new Date(this.closesAt)
-			if (Number.isNaN(d.getTime())) {
-				return null
-			}
-			const diff = d.getTime() - Date.now()
-			const day = 864e5
-			const hour = 36e5
-			let rel
-			if (diff < 0) {
-				rel = t('himitsu', 'in the past')
-			} else if (diff < hour) {
-				rel = t('himitsu', 'in under 1 h')
-			} else if (diff < day) {
-				rel = t('himitsu', 'in {hours} h', { hours: Math.round(diff / hour) })
-			} else {
-				rel = n('himitsu', 'in %n day', 'in %n days', Math.round(diff / day))
-			}
-			const abs = d.toLocaleString(getCanonicalLocale(), { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-			return { rel, abs }
-		},
-		// Zeilen der Zusammenfassung in Schritt 3.
-		summaryRows() {
-			const dl = this.deadlinePreview
-			return [
-				[t('himitsu', 'Method'), this.currentMode.label],
-				[t('himitsu', 'Team'), this.selectedSource ? this.selectedSource.label : '—'],
-				[t('himitsu', 'Deadline'), dl ? `${dl.rel} · ${dl.abs}` : t('himitsu', 'No deadline')],
-				[t('himitsu', 'Minimum turnout'), this.quorumPercent > 0 ? this.quorumPercent + ' %' : t('himitsu', 'none')],
-				[t('himitsu', 'Results'), this.hideResults ? t('himitsu', 'only after the end') : t('himitsu', 'after one\'s own vote')],
-				[t('himitsu', 'Options'), String(this.optionCount)],
-			]
-		},
-		// Befüllte Optionstexte für die Vorschau; wenn noch keine ausgefüllt ist,
-		// Platzhalter "Option 1" … "Option N" (Anzahl folgt den vorhandenen Slots).
-		previewOptions() {
-			const filled = this.options.map(o => o.trim()).filter(o => o.length > 0)
-			return filled.length ? filled : this.options.map((_, i) => t('himitsu', 'Option {number}', { number: i + 1 }))
-		},
-		// Konsent-Segmente – Label + SvIcon-name exakt aus dem echten VoteForm.vue:
-		// yes→check/Zustimmung, reservation→minus/Bedenken, objection→block/Einspruch.
-		// Der echte Ballot startet mit 'yes' → in der Vorschau das erste Segment markiert.
-		consentSegments() {
-			return [
-				{ value: 'yes', icon: 'check', label: t('himitsu', 'Agree') },
-				{ value: 'reservation', icon: 'minus', label: t('himitsu', 'Concerns') },
-				{ value: 'objection', icon: 'block', label: t('himitsu', 'Objection') },
-			]
-		},
-		// Kopfzeile der Mehrfachauswahl-Vorschau: spiegelt VoteForm.hasSelectionLimit —
-		// nur bei echtem Limit (< Optionsanzahl) "bis zu N", sonst "eine oder mehrere".
-		multiChoiceLead() {
-			return this.clampedMaxSelections < this.optionCount
-				? t('himitsu', 'You can pick up to {max} options.', { max: this.clampedMaxSelections })
-				: t('himitsu', 'Pick one or more options.')
+		fewerOptions() {
+			return this.draft.mode === 'multiple_choice' ? fewerOptionsNote(this.draft.maxSelections, this.optionCount) : ''
 		},
 	},
 	watch: {
-		// Solange der Nutzer das Feld nicht selbst angefasst hat, folgt der Wert
-		// automatisch der Optionsanzahl (Default = "alle Optionen wählbar").
-		// Nach manueller Eingabe wird nur noch nach unten geklemmt.
-		maxSelectable(n) {
-			if (!this.maxSelectionsTouched) {
-				this.maxSelections = n
-			} else if (Number(this.maxSelections) > n) {
-				this.maxSelections = n
-			}
+		// no other try to offer
+		noAccess() {
+			this.voters.giveUp()
+		},
+		// From consent with a single row to a method that needs two.
+		'draft.mode'(mode) {
+			this.draft.options = optionRows(this.draft.options, mode)
+		},
+		// Each change of the list asks the server how many distinct people it holds.
+		'draft.selectedVoters': {
+			deep: true,
+			handler() {
+				this.voters.count()
+			},
+		},
+		submitting(busy) {
+			this.$emit('busy', busy)
+		},
+		'draft.closesAt'() {
+			this.draft.now = Date.now()
+			this.draft.deadlineUnfinished = false
 		},
 	},
-	async created() {
-		const { data } = await api.getSources()
-		this.sourceOptions = data.map(s => ({ id: s.id, label: s.type === 'group' ? t('himitsu', '{name} (group)', { name: s.label }) : t('himitsu', '{name} (Circle)', { name: s.label }), type: s.type }))
+	created() {
+		this.untouched = draftContent(this.draft)
+		// a deadline can pass while the wizard is open
+		this.clock = setInterval(() => { this.draft.now = Date.now() }, CLOCK)
+		this.voters = voterList(this.draft, api, access)
+		this.voters.load()
+		window.addEventListener('beforeunload', this.onUnload)
+	},
+	beforeUnmount() {
+		window.removeEventListener('beforeunload', this.onUnload)
+		clearInterval(this.clock)
 	},
 	methods: {
-		// ---- Schritt-Navigation --------------------------------------------
+		// Escape cancels from every field (NcModal leaves out keys typed in one). The voter field keeps the key
+		// while its list is open or text stands in it (EntryPicker.vue).
+		onEscape(event) {
+			if (event.isComposing) {
+				return
+			}
+			event.stopPropagation()
+			this.leave()
+		},
+		/** Would something be lost if the page went away now? Asked by PollList.vue, too. */
+		holdsDraft() {
+			// a date typed only in part is not in closesAt
+			return !this.gone && (this.submitting || draftContent(this.draft) !== this.untouched || this.$refs.basics?.deadlineCutShort() === true)
+		},
+		// Reload, another address, a closed tab: the browser asks in its own words.
+		onUnload(event) {
+			if (this.holdsDraft()) {
+				event.preventDefault()
+			}
+		},
+		// The one way out for "Cancel", Escape and the close button of the dialog around the wizard (PollList.vue).
+		leave(event) {
+			if (this.submitting || this.dialogShown || this.gone) {
+				return
+			}
+			if (this.holdsDraft()) {
+				this.openDialog('discard', event)
+			} else {
+				this.close()
+			}
+		},
+		async discard() {
+			this.hideDialog()
+			// the question gives the focus back first, then the wizard gives it to the button that opened it
+			await this.$nextTick()
+			this.close()
+		},
+		close() {
+			this.gone = true
+			this.$emit('cancel')
+		},
+		// ---- Steps ---------------------------------------------------------
+		/** Does step 1 hold text that is no voter yet? The field then says so. */
+		heldByVoterText() {
+			this.draft.votersLeft = !this.noAccess && this.step === 1 && this.draft.peopleTerm.trim() !== ''
+			return this.draft.votersLeft
+		},
 		next() {
-			if (this.step === 1 && !this.step1Valid) {
+			if (this.noAccess) {
+				this.goStep(this.step + 1)
+				return
+			}
+			this.draft.now = Date.now()
+			this.draft.deadlineUnfinished = this.$refs.basics?.deadlineCutShort() === true
+			if (this.heldByVoterText() || !this.step1Valid) {
 				return
 			}
 			if (this.step === 2 && !this.step2Valid) {
@@ -482,123 +309,47 @@ export default {
 			this.unlocked = Math.max(this.unlocked, this.step + 1)
 			this.goStep(this.step + 1)
 		},
+		// Back is always free. Forward only to steps already reached, and none past a step that is incomplete
+		// (going back and emptying a field or picking another method must not get around its check).
+		canGoTo(n) {
+			return n <= this.step || (n <= this.unlocked && (this.noAccess || (this.step1Valid && (n < 3 || this.step2Valid))))
+		},
+		// Passed and still complete: the stepper shows a check mark.
+		isDone(n) {
+			return n < this.unlocked && n !== this.step && (n === 1 ? this.step1Valid : this.step2Valid)
+		},
 		goStep(n) {
-			if (n > this.unlocked) {
-				return // nie zu einem noch nicht erreichten Schritt springen
+			if (this.heldByVoterText() || !this.canGoTo(n)) {
+				return
 			}
 			this.step = n
-			// Fokus auf die Schritt-Überschrift, ohne scrollIntoView (bricht sonst die Vorschau).
+			// the focus goes to the heading of the step, without scrollIntoView (it would break the preview)
 			this.$nextTick(() => {
-				const h = this.$refs['head' + n]
-				const el = Array.isArray(h) ? h[0] : h
-				if (el) {
-					el.focus()
-				}
+				this.$refs['head' + n]?.focus()
 			})
 		},
-		// ---- Optionen: bearbeiten & sortieren ------------------------------
-		// Vue 3 tracks index assignment on reactive arrays.
-		setOption(i, val) {
-			this.options[i] = val
-		},
-		// Elements of the option rows in display order. Vue 3 does not guarantee the order of
-		// ref arrays inside v-for, so they are read from the DOM.
-		optionRowParts(selector) {
-			return Array.from(this.$el.querySelectorAll('.sv-opt-row' + (selector ? ' ' + selector : '')))
-		},
-		addOption() {
-			this.options.push('')
-			this.$nextTick(() => {
-				const inputs = this.optionRowParts('input.sv-input')
-				if (inputs.length) {
-					inputs[inputs.length - 1].focus()
-				}
-			})
-		},
-		removeOption(i) {
-			if (this.options.length <= 2) {
-				return
-			}
-			this.options.splice(i, 1)
-		},
-		// Verschiebt eine Option von from nach to.
-		reorder(from, to) {
-			if (from === to || to < 0 || to >= this.options.length) {
-				return
-			}
-			const arr = this.options.slice()
-			const [moved] = arr.splice(from, 1)
-			arr.splice(to, 0, moved)
-			this.options = arr
-		},
-		// Tastatur-Sortierung: ↑ / ↓ am Griff; Fokus bleibt am Griff der Zeile.
-		moveOption(i, dir) {
-			const to = i + dir
-			if (to < 0 || to >= this.options.length) {
-				return
-			}
-			this.reorder(i, to)
-			this.$nextTick(() => {
-				const handles = this.optionRowParts('.sv-opt-drag')
-				if (handles[to]) {
-					handles[to].focus()
-				}
-			})
-		},
-		// Zeiger-Sortierung: Drag startet am Griff, Zeile ist Drag-Bild.
-		onDragStart(i, e) {
-			this.dragIndex = i
-			try {
-				e.dataTransfer.effectAllowed = 'move'
-				e.dataTransfer.setData('text/plain', '')
-				const rows = this.optionRowParts()
-				if (rows[i]) {
-					e.dataTransfer.setDragImage(rows[i], 20, 20)
-				}
-			} catch (x) {
-				// setDragImage/setData nicht überall verfügbar — Reihenfolge klappt trotzdem.
-			}
-		},
-		onDragOver(i) {
-			if (this.dragIndex === null || this.dragIndex === i) {
-				return
-			}
-			this.reorder(this.dragIndex, i)
-			this.dragIndex = i
-		},
-		onDragEnd() {
-			this.dragIndex = null
-		},
-		// ---- Einzelfelder --------------------------------------------------
-		onMaxSelectionsInput(v) {
-			this.maxSelectionsTouched = true
-			// Empty input while typing does not snap back to 2. The upper bound applies at once
-			// (shown = effective value), the lower bound (2) on submit via clampedMaxSelections.
-			const n = parseMaxSelectionsInput(v, this.optionCount)
-			if (n !== null) {
-				this.maxSelections = n
-			}
-		},
-		onQuorumInput(v) {
-			this.quorumPercent = clampQuorum(v)
-		},
-		// Frist-Schnellwahl: setzt closesAt auf jetzt + N Tage (datetime-local-Format).
-		setQuickDeadline(days) {
-			const d = new Date(Date.now() + days * 864e5)
-			const p = n => String(n).padStart(2, '0')
-			this.closesAt = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
-		},
-		// ---- Absenden ------------------------------------------------------
+		// ---- Sending -------------------------------------------------------
 		async submit() {
+			this.draft.now = Date.now()
+			if (!this.step1Valid) {
+				return
+			}
 			this.submitting = true
 			try {
-				await api.createPoll(buildCreatePayload(this))
+				await api.createPoll(buildCreatePayload(this.draft))
+				this.gone = true
 				showSuccess(t('himitsu', 'The poll was created.'))
+				// stays locked while it fades out, so that nothing is created twice
 				this.$emit('created')
 			} catch (e) {
-				showError(apiError(e, t('himitsu', 'The poll could not be created.')))
-			} finally {
+				// without access the wizard says it itself, in its head and next to the button
+				if (!this.noAccess) {
+					showError(apiError(e, t('himitsu', 'The poll could not be created.')))
+				}
 				this.submitting = false
+				await this.$nextTick()
+				// the locked button had lost it; without access it stays locked
+				;(this.noAccess ? this.$refs.head3 : this.$refs.create)?.focus({ preventScroll: this.noAccess })
 			}
 		},
 	},
@@ -607,19 +358,37 @@ export default {
 
 <style scoped>
 .sv-create {
-	padding: 24px 28px 28px;
-	max-width: 760px;
-	/* zentriert im breiten Modal -> gleicher Rand links wie rechts */
-	margin: 0 auto;
+	position: relative; /* holds the .sv-sr-only labels: else they stretch the dialog, which scrolls on into nothing */
+	/* 704 px of content, centred in the wide dialog; the percentage counts for each child: the dialog's width */
+	--sv-create-side: max(28px, calc((100% - 704px) / 2));
+	padding-bottom: 28px;
+	hyphenate-character: "-"; /* the font's own: the typographic one can come from another font and stick out on the right */
 }
-.sv-create__title {
-	margin: 0 0 2px;
+.sv-create > :not(.sv-create__head) {
+	margin-inline: var(--sv-create-side);
+}
+/* A bar over the whole width of the dialog with a ground of its own: what scrolls passes below it, not below the
+   close button (NcModal puts that one, 44 px, 4 px from the top and the right edge of the dialog). */
+.sv-create__head {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	align-content: center;
+	column-gap: 16px;
+	min-height: var(--sv-create-head);
+	margin: 0 0 14px;
+	padding-inline: var(--sv-create-side) max(52px, var(--sv-create-side));
+	background: var(--color-main-background);
+	border-bottom: 1px solid var(--sv-border);
+}
+.sv-create__lost {
+	margin: 0;
 }
 .sv-create__sub {
 	margin: 0 0 18px;
-}
-.sv-req {
-	color: var(--sv-bad-text);
 }
 
 /* ---- Stepper ------------------------------------------------------------ */
@@ -632,15 +401,14 @@ export default {
 	display: flex;
 	align-items: center;
 	gap: 9px;
-	/* Nextcloud stylt <button> global (u. a. per ID-Selektor mit höherer
-	   Spezifität als unser Scoped-CSS) mit Hintergrund, Rahmen, Radius,
-	   Box-Shadow & min-height — DAS sind die Kästen um die Schritte. Hart
-	   überschreiben, sonst bleibt nicht nur Ziffer + Titel übrig. */
+	/* Nextcloud styles every <button> (ground, border, radius, shadow, min-height), partly by ID and so stronger than a
+	   scoped rule: only number and title are to be seen. */
 	background: none !important;
 	border: 0 !important;
 	border-radius: 0 !important;
 	box-shadow: none !important;
-	min-height: 0 !important;
+	min-width: 44px;
+	min-height: 44px !important;
 	padding: 2px;
 	cursor: default;
 	font: inherit;
@@ -653,8 +421,7 @@ export default {
 	background: none !important;
 	box-shadow: none !important;
 }
-/* NC-Fokus-Kasten nur bei Maus unterdrücken; Tastatur-Fokus behält den
-   sichtbaren Ring (.sv-step:focus-visible weiter unten). */
+/* No focus box of Nextcloud after a click; the keyboard keeps its ring (.sv-step:focus-visible below). */
 .sv-step:focus:not(:focus-visible) {
 	outline: none !important;
 }
@@ -699,9 +466,7 @@ export default {
 	color: var(--sv-ok-text);
 	border-color: var(--sv-ok-line);
 }
-/* Ziffer-Kreis pro Zustand (aktiv gefüllt, erledigt grün, offen grau); noch
-   nicht erreichte Schritte gedämpft. Der KASTEN um den ganzen Button bleibt
-   via .sv-step-Reset (oben) entfernt. */
+/* Steps not reached yet are paler. */
 .sv-step:disabled {
 	opacity: .5;
 }
@@ -721,11 +486,13 @@ export default {
 	background: var(--sv-ok-line);
 }
 @media (max-width: 560px) {
-	.sv-step__title { display: none; }
+	/* only the number is seen; a screen reader still reads the name */
+	.sv-step { position: relative; }
+	.sv-step__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 	.sv-step-line { margin: 0 8px; }
 }
 
-/* ---- Panels / Fußnavigation --------------------------------------------- */
+/* ---- Steps and their buttons --------------------------------------------- */
 .sv-step-h {
 	font-size: var(--sv-fs-h);
 	font-weight: 700;
@@ -744,418 +511,35 @@ export default {
 .sv-wizfoot {
 	display: flex;
 	justify-content: space-between;
+	align-items: flex-start;
 	gap: 10px;
 	margin-top: 22px;
 	padding-top: 16px;
 	border-top: 1px solid var(--sv-border);
-	flex-wrap: wrap;
 }
+/* Takes the room beside "Back": a long hint wraps there instead of moving the buttons. */
 .sv-wizfoot__next {
+	flex: 1;
+	min-width: 0;
 	display: flex;
 	flex-direction: column;
 	align-items: flex-end;
 	gap: 4px;
 }
+/* Step 2 keeps the room of one line below the button: a hint comes and goes while an option is typed, and the dialog,
+   centred in the window, would move with its height. */
+.sv-wizfoot__next--steady {
+	min-height: calc(44px + 4px + 1.5 * 12px);
+}
 .sv-wizfoot__next .sv-hint {
 	margin: 0;
+	text-align: end;
 }
-
-/* ---- Modus-Auswahlkarten ------------------------------------------------ */
-.sv-fieldset {
-	border: 0;
-	margin: 0 0 16px;
-	padding: 0;
-}
-.sv-fieldset > legend {
-	font-size: var(--sv-fs-sm);
-	font-weight: 600;
-	margin-bottom: 6px;
-	padding: 0;
-}
-.sv-group-label {
-	font-family: var(--sv-mono);
-	font-weight: 600;
-	font-size: 11px;
-	line-height: 1;
-	letter-spacing: .1em;
-	text-transform: uppercase;
-	color: var(--sv-muted);
-	margin: 14px 0 6px;
-}
-.sv-modegrid {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 8px;
-}
-@media (max-width: 640px) {
-	.sv-modegrid { grid-template-columns: 1fr; }
-}
-.sv-mode-card {
-	display: flex;
-	gap: 10px;
-	align-items: flex-start;
-	padding: 11px 12px;
-	border: 1px solid var(--sv-border-strong);
-	border-radius: var(--sv-radius);
-	cursor: pointer;
-	background: var(--sv-bg);
-	min-height: 44px;
-	transition: border-color .12s, background .12s;
-}
-.sv-mode-card:hover {
-	background: var(--sv-hover);
-}
-.sv-mode-card input {
-	margin: 2px 0 0;
-	width: 18px;
-	height: 18px;
-	accent-color: var(--sv-primary-el);
-	flex: none;
-}
-.sv-mode-card__title {
-	display: block;
-	font-size: 14px;
-	font-weight: 600;
-	line-height: 1.3;
-}
-.sv-mode-card__desc {
-	display: block;
-	font-size: 12px;
-	color: var(--sv-muted);
-	margin-top: 2px;
-}
-.sv-mode-card--on {
-	border-color: var(--sv-primary);
-	box-shadow: 0 0 0 1px var(--sv-primary) inset;
-	background: var(--sv-primary-tint);
-}
-.sv-mode-card:focus-within {
-	outline: 2px solid var(--sv-primary);
-	outline-offset: 2px;
-}
-.sv-mode-note {
-	margin-top: 12px;
-}
-
-/* ---- Zwei-Spalten-Zeile (Mindestbeteiligung / Frist) -------------------- */
-.sv-row2 {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 14px;
-}
-@media (max-width: 520px) {
-	.sv-row2 { grid-template-columns: 1fr; }
-}
-.sv-row2 .sv-field {
-	margin-bottom: 0;
-}
-
-/* ---- Frist-Schnellwahl -------------------------------------------------- */
-.sv-quickset {
-	display: flex;
-	gap: 6px;
-	flex-wrap: wrap;
-	margin-top: 8px;
-}
-.sv-quickset button {
-	min-height: 44px;
-	padding: 0 14px;
-	border-radius: var(--sv-radius-pill);
-	border: 1px solid var(--sv-border-strong);
-	background: var(--sv-bg);
-	color: var(--sv-text);
-	font-weight: 600;
-	font-size: 12px;
-	cursor: pointer;
-}
-.sv-quickset button:hover {
-	background: var(--sv-hover);
-}
-.sv-deadline-preview {
-	margin-top: 8px;
-	font-size: 13px;
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	color: var(--sv-primary);
-}
-.sv-deadline-preview svg {
-	width: 15px;
-	height: 15px;
-}
-
-.sv-toggle-field {
-	margin-top: 4px;
-}
-
-/* ---- Optionen ----------------------------------------------------------- */
-.sv-opt-row {
-	display: flex;
-	gap: 8px;
-	align-items: center;
-	margin-bottom: 8px;
-}
-.sv-opt-row .sv-input {
-	flex: 1;
-}
-.sv-opt-row--dragging {
-	opacity: .55;
-	outline: 2px dashed var(--sv-primary);
-	outline-offset: 2px;
-	border-radius: var(--sv-radius);
-}
-.sv-opt-drag {
-	cursor: grab;
-	border-style: dashed;
-	color: var(--sv-muted);
-	touch-action: none;
-}
-.sv-opts__add {
-	margin-top: 4px;
-}
-.sv-opts__help {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	margin-top: 10px;
-}
-.sv-opts__help svg {
-	width: 14px;
-	height: 14px;
-	flex: none;
-}
-.sv-opts__rank-note {
-	margin-top: 12px;
-}
-
-/* ---- Vorschau/Zusammenfassung (Stufe 1) --------------------------------- */
-.sv-summary-label {
-	margin-top: 0;
-}
-.sv-preview {
-	border: 1px solid var(--sv-border);
-	border-radius: var(--sv-radius-lg);
-	padding: 18px;
-	background: var(--sv-surface);
-}
-.sv-summary {
-	display: grid;
-	grid-template-columns: auto 1fr;
-	gap: 8px 16px;
-	font-size: 13px;
+.sv-discard__text {
 	margin: 0;
 }
-.sv-summary dt {
-	color: var(--sv-muted);
-}
-.sv-summary dd {
-	margin: 0;
-	font-weight: 600;
-	text-align: right;
-}
-.sv-preview__note {
-	display: flex;
-	align-items: flex-start;
-	gap: 6px;
-	margin: 0 0 14px; /* spannt über beide Spalten → beide Vorschau-Boxen starten gleich hoch */
-}
-.sv-preview__note svg {
-	flex: none;
-	margin-top: 1px;
-}
 
-/* ---- Helfer ------------------------------------------------------------- */
 .sv-flip {
 	transform: rotate(180deg);
-}
-/* Spinner-Rotation für den SvIcon-Spinner (Foundation liefert nur Skeleton-Shimmer). */
-.sv-spin {
-	animation: sv-create-spin 0.9s linear infinite;
-}
-@keyframes sv-create-spin {
-	to { transform: rotate(360deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-	.sv-spin { animation: none; }
-}
-
-/* ---- Live-Stimmzettel-Vorschau (Stufe 2) -------------------------------- */
-/* Zwei Spalten: links Ballot-Vorschau, rechts Zusammenfassung. */
-.sv-pv-cols {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 14px;
-	align-items: start;
-}
-@media (max-width: 520px) {
-	.sv-pv-cols { grid-template-columns: 1fr; }
-}
-.sv-pv-eye {
-	width: 12px;
-	height: 12px;
-	vertical-align: -1px;
-}
-
-/* Kopf der Vorschau */
-.sv-pv-title {
-	font-size: 18px;
-	font-weight: 700;
-	margin: 0 0 8px;
-	color: var(--sv-text);
-}
-/* In-Vorschau-Notice kompakter als die Foundation-Notice (wie im Mockup). */
-.sv-pv-note {
-	margin: 0 0 12px;
-	padding: 8px 10px;
-	font-size: 12px;
-}
-.sv-pv-note .sv-ico {
-	width: 16px;
-	height: 16px;
-}
-
-/* Options-Karten (radio / check / ranked) — heben sich weiß von der Wanne ab. */
-.sv-pv-choice {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	padding: 12px 14px;
-	min-height: 52px;
-	border: 1px solid var(--sv-border);
-	border-radius: var(--sv-radius);
-	background: var(--sv-bg);
-}
-.sv-pv-choice + .sv-pv-choice {
-	margin-top: 8px;
-}
-.sv-pv-lbl {
-	flex: 1;
-	font-size: 14px;
-	color: var(--sv-text);
-}
-.sv-dotc {
-	width: 20px;
-	height: 20px;
-	border: 2px solid var(--sv-border-strong);
-	flex: none;
-}
-.sv-dotc--radio { border-radius: 50%; }
-.sv-dotc--box { border-radius: 5px; }
-
-/* Rangnummer (auf .sv-chip.sv-chip--accent) + deaktivierte Pfeil-Enden. */
-.sv-rank {
-	min-width: 26px;
-	justify-content: center;
-}
-.sv-pv-iconbtn {
-	cursor: default;
-}
-.sv-pv-iconbtn--off {
-	opacity: .4;
-}
-
-/* Widerstands-Slider (nur Optik, disabled, aber farbig belassen). */
-.sv-pv-slider {
-	padding: 12px 14px;
-	border: 1px solid var(--sv-border);
-	border-radius: var(--sv-radius);
-	background: var(--sv-bg);
-}
-.sv-pv-slider + .sv-pv-slider {
-	margin-top: 8px;
-}
-.sv-pv-slider-top {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	margin-bottom: 6px;
-}
-.sv-pv-sname {
-	font-size: 14px;
-	font-weight: 600;
-	color: var(--sv-text);
-}
-.sv-pv-sval {
-	font-size: 13px;
-	font-weight: 600;
-	color: var(--sv-primary);
-	background: var(--sv-primary-tint);
-	border-radius: var(--sv-radius-pill);
-	padding: 3px 9px;
-}
-.sv-pv-range {
-	width: 100%;
-	height: 26px;
-	accent-color: var(--sv-primary-el);
-}
-.sv-pv-range:disabled {
-	opacity: 1; /* farbig belassen trotz disabled — reine Vorschau */
-}
-.sv-pv-ticks {
-	display: flex;
-	justify-content: space-between;
-	font-size: 11px;
-	color: var(--sv-muted);
-	margin-top: 2px;
-}
-.sv-pv-legend {
-	font-size: 12px;
-	color: var(--sv-muted);
-	margin: 6px 0 0;
-}
-.sv-pv-legend--lead {
-	margin: 0 0 8px;
-}
-
-/* Konsent-Segmente (nur Optik). */
-.sv-pv-consent {
-	margin-bottom: 10px;
-}
-.sv-pv-consent:last-child {
-	margin-bottom: 0;
-}
-.sv-pv-oname {
-	font-size: 14px;
-	font-weight: 600;
-	margin-bottom: 5px;
-	color: var(--sv-text);
-}
-.sv-pv-seg {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 3px;
-	padding: 3px;
-	background: var(--sv-surface);
-	border: 1px solid var(--sv-border);
-	border-radius: var(--sv-radius);
-}
-.sv-pv-seg__item {
-	flex: 1;
-	white-space: nowrap;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: 5px;
-	min-height: 34px;
-	border-radius: 6px;
-	font-size: 12px;
-	font-weight: 600;
-	color: var(--sv-muted);
-}
-.sv-pv-seg__item svg {
-	width: 13px;
-	height: 13px;
-}
-.sv-pv-seg__item--on {
-	background: var(--sv-bg);
-	color: var(--sv-ok-text); /* grüne Zustimmung wie im echten Ballot (.sv-k-ok[aria-pressed]) */
-	box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
-}
-
-/* Deaktivierter Abschluss-Button (Optik greift .sv-btn[disabled] global). */
-.sv-pv-submit {
-	margin-top: 14px;
-	width: 100%;
-	justify-content: center;
 }
 </style>

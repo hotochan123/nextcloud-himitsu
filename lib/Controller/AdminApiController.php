@@ -6,14 +6,19 @@ namespace OCA\Himitsu\Controller;
 
 use OCA\Himitsu\AppInfo\Application;
 use OCA\Himitsu\Service\AccessService;
+use OCA\Himitsu\Service\NameOrder;
+use OCA\Himitsu\Service\OrphanService;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\IGroupManager;
+use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserManager;
 
 /**
- * Admin-API für die Zugriffsverwaltung.
+ * Admin-API für die Zugriffsverwaltung und die Abstimmungen ohne Ersteller:in.
  *
  * KEINE #[NoAdminRequired]-Attribute -> das App-Framework lässt diese Endpunkte
  * nur für Administratoren zu.
@@ -24,6 +29,8 @@ class AdminApiController extends Controller {
         private AccessService $accessService,
         private IGroupManager $groupManager,
         private IUserManager $userManager,
+        private OrphanService $orphans,
+        private IL10N $l,
     ) {
         parent::__construct(Application::APP_ID, $request);
     }
@@ -33,8 +40,8 @@ class AdminApiController extends Controller {
             'restricted' => $this->accessService->isRestricted(),
             'allowedGroups' => array_map([$this, 'groupLabel'], $this->accessService->getAllowedGroups()),
             'allowedUsers' => array_map([$this, 'userLabel'], $this->accessService->getAllowedUsers()),
-            // Alle Gruppen zur Auswahl (Instanzen haben i.d.R. überschaubar viele).
-            'groups' => array_values(array_map(
+            // Alle Gruppen zur Auswahl (Instanzen haben i.d.R. überschaubar viele), sorted by the name shown.
+            'groups' => NameOrder::sort(array_map(
                 fn ($g) => ['id' => $g->getGID(), 'label' => $g->getDisplayName()],
                 $this->groupManager->search('')
             )),
@@ -53,14 +60,30 @@ class AdminApiController extends Controller {
     }
 
     /**
-     * Autocomplete für den Einzelbenutzer-Picker (nicht alle Nutzer dumpen).
+     * Autocomplete für den Einzelbenutzer-Picker (nicht alle Nutzer dumpen), sorted by the name shown.
      */
     public function searchUsers(string $search = ''): DataResponse {
-        $users = $this->userManager->search($search, 25);
-        return new DataResponse(array_values(array_map(
+        return new DataResponse(NameOrder::sort(array_map(
             fn ($u) => ['id' => $u->getUID(), 'label' => $u->getDisplayName()],
-            $users
+            $this->userManager->search($search, 25)
         )));
+    }
+
+    /**
+     * Polls whose creator is gone: number and day of creation only. An administrator who is not part of a poll
+     * sees nothing else of it, here or anywhere.
+     */
+    public function orphanedPolls(): DataResponse {
+        return new DataResponse($this->orphans->list());
+    }
+
+    public function deleteOrphanedPoll(int $id): DataResponse {
+        try {
+            $this->orphans->delete($id);
+            return new DataResponse(['success' => true]);
+        } catch (DoesNotExistException) {
+            return new DataResponse(['error' => $this->l->t('Not found')], Http::STATUS_NOT_FOUND);
+        }
     }
 
     /** @return array{id: string, label: string} */

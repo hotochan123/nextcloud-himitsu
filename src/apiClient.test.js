@@ -24,6 +24,18 @@ test('getSources: GET /sources', async () => {
 	assert.equal(res.data, 'get /index.php/apps/himitsu/api/1.0/sources')
 })
 
+test('searchPeople: GET /sources/users with the search text', async () => {
+	const { calls, http } = stubHttp()
+	await createApi(http, url).searchPeople('dav')
+	assert.deepEqual(calls, [{ method: 'get', url: '/index.php/apps/himitsu/api/1.0/sources/users', body: { params: { search: 'dav' } } }])
+})
+
+test('countVoters: POST /voters/count with the list', async () => {
+	const { calls, http } = stubHttp()
+	await createApi(http, url).countVoters([{ type: 'user', id: 'dave' }])
+	assert.deepEqual(calls, [{ method: 'post', url: '/index.php/apps/himitsu/api/1.0/voters/count', body: { voters: [{ type: 'user', id: 'dave' }] } }])
+})
+
 test('listPolls: GET /polls', async () => {
 	const { calls, http } = stubHttp()
 	await createApi(http, url).listPolls()
@@ -43,6 +55,12 @@ test('getPoll: GET /polls/<id>', async () => {
 	assert.deepEqual(calls, [{ method: 'get', url: '/index.php/apps/himitsu/api/1.0/polls/7' }])
 })
 
+test('votesToLose: GET /polls/<id>/votes, given up after 5 s', async () => {
+	const { calls, http } = stubHttp()
+	await createApi(http, url).votesToLose(7)
+	assert.deepEqual(calls, [{ method: 'get', url: '/index.php/apps/himitsu/api/1.0/polls/7/votes', body: { timeout: 5000 } }])
+})
+
 test('vote: POST /polls/<id>/vote with the payload wrapped', async () => {
 	const { calls, http } = stubHttp()
 	await createApi(http, url).vote(7, { optionId: 3 })
@@ -59,6 +77,12 @@ test('resultsExportUrl: returns the URL and sends no request', () => {
 	const { calls, http } = stubHttp()
 	assert.equal(createApi(http, url).resultsExportUrl(7), '/index.php/apps/himitsu/api/1.0/polls/7/results/export')
 	assert.deepEqual(calls, [])
+})
+
+test('exportResults: GET /polls/<id>/results/export as a blob', async () => {
+	const { calls, http } = stubHttp()
+	await createApi(http, url).exportResults(7)
+	assert.deepEqual(calls, [{ method: 'get', url: '/index.php/apps/himitsu/api/1.0/polls/7/results/export', body: { responseType: 'blob' } }])
 })
 
 test('close: POST /polls/<id>/close without body', async () => {

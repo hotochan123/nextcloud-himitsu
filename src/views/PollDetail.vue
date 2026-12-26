@@ -1,6 +1,6 @@
 <template>
 	<div class="sv-page">
-		<router-link to="/" class="sv-btn sv-btn--tertiary sv-backbtn">
+		<router-link ref="back" to="/" class="sv-btn sv-btn--tertiary sv-backbtn">
 			<SvIcon name="chevron" style="transform:rotate(90deg)" /> {{ t('himitsu', 'All polls') }}
 		</router-link>
 
@@ -13,9 +13,16 @@
 			<div><b>{{ t('himitsu', 'Poll not found') }}</b>{{ t('himitsu', 'This poll does not exist, or you have no access to it.') }}</div>
 		</div>
 
+		<LoadFailed v-else-if="failed"
+			:text="t('himitsu', 'The poll could not be loaded.')"
+			:detail="failed.reason"
+			:busy="retrying"
+			@retry="retry"
+			@focus-lost="focusHead" />
+
 		<template v-else-if="poll">
 			<div class="sv-head">
-				<h2 class="sv-t-page sv-head__title">{{ poll.title }}</h2>
+				<h2 ref="title" tabindex="-1" class="sv-t-page sv-head__title" :lang="lang">{{ poll.title }}</h2>
 				<span class="sv-chip"
 					:class="poll.status === 'open' ? 'sv-chip--ok' : 'sv-chip--neutral'"
 					style="margin-top:3px">
@@ -29,33 +36,39 @@
 				<SvIcon name="clock" /> {{ deadlineLabel }}
 			</p>
 
-			<!--
-				GENAU EIN „Ergebnisse verborgen"-Hinweis: fasst die frühere
-				sv-locked-Zeile und die separate „Du hast bereits abgestimmt…"-Notiz
-				zu einer Notice zusammen. Anzeigebedingung übernommen von der
-				bisherigen sv-locked-Zeile (hideResults & offen) — die alte
-				Panel-Notiz war eine Teilmenge davon, wird also mit abgedeckt.
-			-->
-			<div v-if="poll.hideResults && poll.status === 'open'"
-				class="sv-notice sv-notice--warn"
-				style="margin-bottom:16px">
-				<SvIcon name="clock" extra-class="sv-ico" />
-				<div><b>{{ t('himitsu', 'Results hidden') }}</b>{{ t('himitsu', 'You will see the results only after you have voted yourself.') }}</div>
+			<!-- Who the poll is for (groups, teams, people), never who has voted. -->
+			<p v-if="voterNames" class="sv-t-sm sv-voters-line">
+				<SvIcon name="users" /> <span>{{ t('himitsu', 'For: {names}', { names: voterNames }) }}</span>
+			</p>
+
+			<!-- While the poll is open nobody gets a result: an interim one would give away single votes. -->
+			<div v-if="poll.status === 'open'" ref="untilEnd" tabindex="-1" class="sv-notice sv-notice--neutral sv-until-end">
+				<SvIcon :name="poll.hasVoted ? 'check-circle' : 'clock'" extra-class="sv-ico" />
+				<div v-if="poll.hasVoted"><b>{{ t('himitsu', 'You have already voted.') }}</b>{{ t('himitsu', 'The result appears here once the poll has ended. Until then nobody sees an interim result, not even the creator.') }}</div>
+				<div v-else><b>{{ t('himitsu', 'Results only after the end') }}</b>{{ t('himitsu', 'Until then nobody sees an interim result, not even the creator.') }}</div>
 			</div>
 
-			<!--
-				Panel nur rendern, wenn es echten Inhalt gibt. Der Fall
-				„eingeloggt, schon abgestimmt, Ergebnisse aber noch verborgen"
-				(= !canSeeResults & isEligible & hasVoted) rendert bewusst nichts:
-				der Hinweis oben trägt die Erklärung, VoteForm bleibt verborgen.
-			-->
+			<!-- No empty panel: whoever has voted in an open poll reads only the notice above. -->
 			<div v-if="canSeeResults || !poll.isEligible || !poll.hasVoted" class="sv-panel">
 				<div v-if="canSeeResults">
+					<!-- The poll closed while this page held an answer that was not sent: it must not look counted. -->
+					<div v-if="notCast" class="sv-notice sv-notice--warn sv-notcast" role="alert">
+						<SvIcon name="info" extra-class="sv-ico" />
+						<div><b>{{ t('himitsu', 'Your vote was not cast') }}</b>{{ t('himitsu', 'The poll closed before your binding vote.') }}</div>
+					</div>
 					<p class="sv-status-line">
-						{{ poll.status === 'closed' ? t('himitsu', 'The poll is closed.') : t('himitsu', 'You have already voted.') }}
+						{{ poll.endedWithAccount ? t('himitsu', 'The poll ended early because the account of its creator was deleted.') : t('himitsu', 'The poll is closed.') }}
 					</p>
-					<ResultsView :results="results" :mode="poll.mode" />
-					<a v-if="results" :href="exportUrl" class="sv-export">{{ t('himitsu', 'Export result as CSV') }}</a>
+					<LoadFailed v-if="resultsFailed"
+						:text="t('himitsu', 'The result could not be loaded.')"
+						:detail="resultsFailed.reason"
+						:busy="retrying"
+						@retry="retry" />
+					<ResultsView v-else ref="results" :results="results" :mode="poll.mode" />
+					<!-- a link, so a new tab works too; a plain click fetches the file and stays on the page whatever comes back -->
+					<a v-if="results" :href="exportUrl" class="sv-export" :aria-busy="exporting ? 'true' : undefined" @click.exact.prevent="exportCsv">
+						{{ t('himitsu', 'Export result as CSV') }} <SvIcon v-if="exporting" name="spinner" extra-class="sv-spin" />
+					</a>
 				</div>
 
 				<div v-else-if="!poll.isEligible" class="sv-notice sv-notice--neutral">
@@ -64,9 +77,11 @@
 				</div>
 
 				<VoteForm v-else
+					ref="voteForm"
 					:mode="poll.mode"
 					:options="poll.options"
 					:max-selections="poll.maxSelections || 0"
+					:max-resistance="poll.thresholdPercent / 10"
 					:submitting="submitting"
 					@submit="submitVote" />
 			</div>
@@ -76,86 +91,86 @@
 					<SvIcon name="users" /> {{ t('himitsu', 'As the creator') }}
 				</p>
 				<div class="sv-owner__actions">
-					<button v-if="poll.status === 'open'" type="button" class="sv-btn sv-btn--danger" @click="openDialog('close')">
+					<button v-if="poll.status === 'open'" type="button" class="sv-btn sv-btn--danger" @click="openDialog('close', $event)">
 						<SvIcon name="lock" /> {{ t('himitsu', 'Close poll') }}
 					</button>
-					<button v-if="poll.canDelete" type="button" class="sv-btn sv-btn--danger" @click="openDialog('delete')">
-						<SvIcon name="trash" /> {{ t('himitsu', 'Delete poll') }}
+					<button v-if="poll.canDelete" type="button" class="sv-btn sv-btn--danger" :aria-busy="counting ? 'true' : undefined" @click="askDelete">
+						<SvIcon v-if="counting" name="spinner" extra-class="sv-spin" /><SvIcon v-else name="trash" /> {{ t('himitsu', 'Delete poll') }}
 					</button>
 				</div>
 				<p v-if="poll.deleteDistributesResult" class="sv-hint sv-owner__note">
-					<SvIcon name="info" /> {{ t('himitsu', 'Before deleting, the result is sent to all eligible voters (email with CSV + notification).') }}
+					<SvIcon name="info" /> {{ t('himitsu', 'Before deleting, all eligible voters get the result, by email with CSV or, without an email address, in short as a notification.') }}
 				</p>
 			</div>
 
-			<NcModal v-if="dialog === 'close'" v-model:show="dialogShown" size="small" label-id="sv-close-title" @close="onDialogClose">
-				<div class="sv-confirm">
-					<h3 id="sv-close-title" class="sv-confirm__title">{{ t('himitsu', 'Close poll') }}</h3>
-					<p class="sv-confirm__text">
-						{{ t('himitsu', 'After closing,') }} <strong>{{ t('himitsu', 'nobody can vote any more') }}</strong>
-						{{ t('himitsu', 'and the poll cannot be reopened.') }}
-					</p>
-					<div class="sv-confirm__actions">
-						<NcButton :disabled="closing" @click="hideDialog">{{ t('himitsu', 'Cancel') }}</NcButton>
-						<NcButton variant="primary" :disabled="closing" @click="doClose">
-							<template v-if="closing" #icon>
-								<NcLoadingIcon :size="20" />
-							</template>
-							{{ closing ? t('himitsu', 'Closing …') : t('himitsu', 'Close') }}
-						</NcButton>
-					</div>
-				</div>
-			</NcModal>
+			<SmallDialog v-if="dialog === 'close'" :show="dialogShown" :busy="closing" class="sv-confirm" label-id="sv-close-title" :title="t('himitsu', 'Close poll')" @cancel="hideDialog">
+				<p class="sv-confirm__text">
+					{{ t('himitsu', 'After closing,') }} <strong>{{ t('himitsu', 'nobody can vote any more') }}</strong>
+					{{ t('himitsu', 'and the poll cannot be reopened.') }}
+				</p>
+				<template #actions>
+					<button type="button" class="sv-btn sv-btn--secondary" :disabled="closing" @click="hideDialog">{{ t('himitsu', 'Cancel') }}</button>
+					<button type="button" class="sv-btn sv-btn--primary" :disabled="closing" @click="doClose">
+						<SvIcon v-if="closing" name="spinner" extra-class="sv-spin" />
+						{{ closing ? t('himitsu', 'Closing …') : t('himitsu', 'Close') }}
+					</button>
+				</template>
+			</SmallDialog>
 
-			<NcModal v-if="dialog === 'delete'" v-model:show="dialogShown" size="small" label-id="sv-delete-title" @close="onDialogClose">
-				<div class="sv-confirm">
-					<h3 id="sv-delete-title" class="sv-confirm__title">{{ t('himitsu', 'Delete poll') }}</h3>
-					<p class="sv-confirm__text">
-						<template v-if="poll.deleteDistributesResult">
-							{{ t('himitsu', 'First the result is') }} <strong>{{ t('himitsu', 'sent to all eligible voters') }}</strong>
-							{{ t('himitsu', '— by email (overview + CSV) and as a notification. Then the poll is') }}
-							<strong>{{ t('himitsu', 'permanently') }}</strong> {{ t('himitsu', 'deleted.') }}
-						</template>
-						<template v-else-if="poll.status === 'open'">
-							{{ t('himitsu', 'This poll is still running. When it is deleted, it and all') }}
-							<strong>{{ t('himitsu', 'votes already cast anonymously are lost') }}</strong> {{ t('himitsu', 'for good.') }}
-						</template>
-						<template v-else>
-							{{ t('himitsu', 'This closed poll has no votes and is') }}
-							<strong>{{ t('himitsu', 'permanently') }}</strong> {{ t('himitsu', 'deleted.') }}
-						</template>
-					</p>
-					<div class="sv-confirm__actions">
-						<NcButton :disabled="deleting" @click="hideDialog">{{ t('himitsu', 'Cancel') }}</NcButton>
-						<NcButton variant="error" :disabled="deleting" @click="doDelete">
-							<template v-if="deleting" #icon>
-								<NcLoadingIcon :size="20" />
-							</template>
-							{{ deleting ? t('himitsu', 'Working …') : (poll.deleteDistributesResult ? t('himitsu', 'Send result and delete') : t('himitsu', 'Delete')) }}
-						</NcButton>
-					</div>
-				</div>
-			</NcModal>
+			<SmallDialog v-if="dialog === 'delete'" :show="dialogShown" :busy="deleting" class="sv-confirm" label-id="sv-delete-title" :title="t('himitsu', 'Delete poll')" :stack="!!poll.deleteDistributesResult" @cancel="hideDialog">
+				<p class="sv-confirm__text">
+					<template v-if="poll.deleteDistributesResult">
+						{{ t('himitsu', 'First the result is') }} <strong>{{ t('himitsu', 'sent to all eligible voters') }}</strong>
+						{{ t('himitsu', '— by email (overview + CSV) and as a notification. Then the poll is') }}
+						<strong>{{ t('himitsu', 'permanently') }}</strong> {{ t('himitsu', 'deleted.') }}
+					</template>
+					<template v-else-if="poll.status === 'open'">
+						{{ t('himitsu', 'This poll is still running.') }} <strong>{{ lostVotes }}</strong>
+						{{ t('himitsu', 'There will be no result, and the eligible voters are told that the poll was deleted.') }}
+					</template>
+					<template v-else>
+						{{ t('himitsu', 'This closed poll has no votes and is') }}
+						<strong>{{ t('himitsu', 'permanently') }}</strong> {{ t('himitsu', 'deleted.') }}
+					</template>
+				</p>
+				<p v-if="poll.deleteDistributesResult" class="sv-confirm__more">
+					{{ t('himitsu', 'Anyone without an email address only gets the short result as a notification.') }}
+				</p>
+				<template #actions>
+					<button type="button" class="sv-btn sv-btn--secondary" :disabled="deleting" @click="hideDialog">{{ t('himitsu', 'Cancel') }}</button>
+					<button type="button" class="sv-btn sv-btn--danger-solid" :disabled="deleting" @click="doDelete">
+						<SvIcon v-if="deleting" name="spinner" extra-class="sv-spin" />
+						{{ deleting ? t('himitsu', 'Working …') : (poll.deleteDistributesResult ? t('himitsu', 'Send result and delete') : t('himitsu', 'Delete')) }}
+					</button>
+				</template>
+			</SmallDialog>
 		</template>
 	</div>
 </template>
 
 <script>
-import NcButton from '@nextcloud/vue/components/NcButton'
-import NcModal from '@nextcloud/vue/components/NcModal'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import VoteForm from '../components/VoteForm.vue'
 import ResultsView from '../components/ResultsView.vue'
+import LoadFailed from '../components/LoadFailed.vue'
+import SmallDialog from '../components/SmallDialog.vue'
 import SvIcon from '../components/SvIcon.vue'
+import access from '../access.js'
 import api from '../api.js'
 import { formatDeadline } from '../format.js'
-import { showSuccess, showError, apiError } from '../toast.js'
-import { dialogMixin } from '../dialog.js'
-import { t } from '../l10n.js'
+import { msUntilReload, voterLabel } from '../pollRules.js'
+import { focusIsLost, noteArrival } from '../keyboardFocus.js'
+import { showSuccess, showError, apiError, failureOf } from '../toast.js'
+import { fileNameOf, readBlobError, saveBlob } from '../csvDownload.js'
+import { MODAL_LEAVE_MS, dialogMixin } from '../dialog.js'
+import { languageTag, n, t } from '../l10n.js'
+
+// The page changes from one poll straight to another (browser history)
+let fromPoll = false
 
 export default {
 	name: 'PollDetail',
-	components: { NcButton, NcModal, NcLoadingIcon, VoteForm, ResultsView, SvIcon },
+	components: { NcLoadingIcon, VoteForm, ResultsView, LoadFailed, SmallDialog, SvIcon },
 	mixins: [dialogMixin],
 	props: { id: { type: [String, Number], required: true } },
 	data() {
@@ -164,16 +179,32 @@ export default {
 			results: null,
 			loading: true,
 			notFound: false,
+			// { reason } while the poll or only its result could not be loaded; reason is the server's, '' without one
+			failed: null,
+			resultsFailed: null,
+			// "Try again" runs
+			retrying: false,
+			// the poll closed over an answered ballot that was not sent
+			notCast: false,
 			submitting: false,
 			closing: false,
 			deleting: false,
+			exporting: false,
+			// asking how many votes would be lost, before the delete dialog opens
+			counting: false,
+			// the answer; null = unknown (the request failed)
+			votesToLose: null,
+			// the account language: the browser hyphenates the title in it
+			lang: languageTag(),
 		}
 	},
 	computed: {
-		// Spiegelt exakt die Server-Freigabe in denyResultsAccess():
-		// Beteiligte:r (wahlberechtigt oder Ersteller:in) und
-		//  - bei "Ergebnisse verbergen": erst wenn geschlossen,
-		//  - sonst: geschlossen ODER selbst abgestimmt.
+		noAccess: () => access.lost,
+		voterNames() {
+			return (this.poll?.voters || []).map(voterLabel).join(', ')
+		},
+		// Exactly what the server allows in denyResultsAccess(): somebody who is
+		// part of the poll (eligible or its creator), and the poll is closed.
 		canSeeResults() {
 			if (!this.poll) {
 				return false
@@ -181,54 +212,193 @@ export default {
 			if (!(this.poll.isEligible || this.poll.isOwner)) {
 				return false
 			}
-			if (this.poll.status === 'closed') {
-				return true
+			return this.poll.status === 'closed'
+		},
+		lostVotes() {
+			if (this.votesToLose === null) {
+				return t('himitsu', 'All votes already cast will be lost for good.')
 			}
-			if (this.poll.hideResults) {
-				return false
-			}
-			return this.poll.hasVoted
+			return this.votesToLose === 0
+				? t('himitsu', 'Nobody has voted yet; the poll will be deleted for good.')
+				: n('himitsu', '%n vote already cast will be lost for good.', '%n votes already cast will be lost for good.', this.votesToLose)
 		},
 		exportUrl() {
 			return api.resultsExportUrl(this.id)
 		},
-		// Nur-Anzeige: einheitliche Frist-/Status-Beschriftung (Kopfzeile).
+		// The deadline or the end in the head of the page, worded as in the list.
 		deadlineLabel() {
 			if (!this.poll) {
 				return ''
 			}
-			return formatDeadline(this.poll.closesAt, this.poll.status).label
+			return formatDeadline(this.poll.closesAt, this.poll.status, this.poll.closedAt).label
 		},
 	},
+	watch: {
+		// "No access" takes the place of the page as soon as an open dialog has faded out (App.vue)
+		noAccess() {
+			if (this.dialog) {
+				this.hideDialog()
+			}
+		},
+	},
+	beforeRouteEnter: noteArrival,
+	// App.vue makes a new page for the other poll, but vue-router calls no beforeRouteEnter for it.
+	beforeRouteUpdate(to, from) {
+		fromPoll = to.path !== from.path
+	},
 	async created() {
+		this.arrived = fromPoll
+		fromPoll = false
 		await this.load(true)
 	},
+	beforeUnmount() {
+		this.left = true
+		clearTimeout(this.deadlineTimer)
+	},
 	methods: {
-		async load(withSpinner = false) {
+		// A page left open past the deadline: load the poll again then, so the ballot gives way to the results.
+		watchDeadline() {
+			clearTimeout(this.deadlineTimer)
+			const ms = this.left ? null : msUntilReload(this.poll, Date.now())
+			if (ms !== null) {
+				this.deadlineTimer = setTimeout(() => this.load(false, true), ms)
+			}
+		},
+		// quiet = asked by the timer, not by the user: while the poll is still open a failed try says nothing and is repeated.
+		// keep = a failure leaves the page as it is (answers on a ballot that was refused) and is said in a message.
+		async load(withSpinner = false, quiet = false, keep = false) {
 			if (withSpinner) {
 				this.loading = true
 			}
 			this.notFound = false
+			const held = !focusIsLost()
 			try {
 				const { data } = await api.getPoll(this.id)
+				if (data.hasVoted) {
+					// the vote was still on its way when the page asked at the deadline
+					this.notCast = false
+				} else if (data.status === 'closed' && this.$refs.voteForm?.started) {
+					this.notCast = true
+				}
 				this.poll = data
-				// Ergebnisse nur laden, wenn der Server sie auch freigeben würde.
+				this.failed = null
+				if (data.status === 'closed' && this.dialog === 'close') {
+					// nothing left to close
+					this.hideDialog()
+				}
+				// ask for the results only when the server would give them
 				if (this.canSeeResults) {
 					await this.loadResults()
 				}
 			} catch (e) {
+				if (this.noAccess) {
+					return
+				}
 				if (e?.response?.status === 404) {
 					this.notFound = true
-				} else {
+					this.failed = null
+					this.poll = null
+				} else if (keep) {
 					showError(apiError(e, t('himitsu', 'The poll could not be loaded.')))
+				} else if (!quiet) {
+					// what stood here is out of date: after a vote that was cast the old ballot must not come back
+					await this.dialogGone()
+					this.failed = failureOf(e)
+					this.poll = null
 				}
 			} finally {
 				this.loading = false
+				this.watchDeadline()
+				if (this.arrived) {
+					this.arrived = false
+					// unless Tab has moved on while the page was loading
+					if (focusIsLost()) {
+						this.focusHead()
+					}
+				} else if (held) {
+					this.focusIfLost()
+				}
 			}
 		},
+		// The ballot or a button went away with the keyboard focus: on to what took its place.
+		async focusIfLost() {
+			await this.$nextTick()
+			// a dialog that fades out takes the focus with it
+			if (focusIsLost(this.dialogShown ? null : '.sv-small-dialog') && !this.left) {
+				const voted = this.poll?.hasVoted ? this.$refs.untilEnd : null
+				;(this.$refs.results?.$refs.title ?? voted ?? this.$refs.title ?? this.$refs.back?.$el)?.focus()
+			}
+		},
+		// A failure keeps the page and is said in the place of the result; only a poll that is gone ends it (load()).
 		async loadResults() {
-			const { data } = await api.results(this.id)
-			this.results = data
+			try {
+				const { data } = await api.results(this.id)
+				this.results = data
+				this.resultsFailed = null
+			} catch (e) {
+				if (e?.response?.status === 404 || this.noAccess) {
+					throw e
+				}
+				this.resultsFailed = failureOf(e)
+			}
+		},
+		async retry() {
+			this.retrying = true
+			await this.load()
+			this.retrying = false
+		},
+		// The button "Try again" went away with the keyboard focus.
+		async focusHead() {
+			await this.$nextTick()
+			;(this.$refs.title ?? this.$refs.back?.$el)?.focus({ preventScroll: true })
+		},
+		// What the message of a failed action says: the server's reason, or what failed when the page says the reason itself.
+		failure(error, text) {
+			return this.noAccess ? text : apiError(error, text)
+		},
+		// NcModal must not be unmounted before it has faded out (dialog.js).
+		async dialogGone() {
+			if (this.dialog) {
+				this.hideDialog()
+				await new Promise(resolve => setTimeout(resolve, MODAL_LEAVE_MS))
+			}
+		},
+		// An action was answered with 404: "Poll not found" takes the place of the poll, and the message says what failed.
+		async showGone(message) {
+			showError(message)
+			await this.dialogGone()
+			if (this.left) {
+				return
+			}
+			this.notFound = true
+			// nothing left to ask for at the deadline, or the old ballot would come back for a moment each time
+			this.poll = null
+			this.watchDeadline()
+			// the control that had the keyboard focus is gone
+			await this.$nextTick()
+			this.$refs.back?.$el.focus()
+		},
+		async exportCsv() {
+			if (this.exporting) {
+				return
+			}
+			this.exporting = true
+			try {
+				const { data, headers } = await api.exportResults(this.id)
+				if (!this.left) {
+					saveBlob(data, fileNameOf(headers['content-disposition'], `poll-${this.id}.csv`))
+				}
+			} catch (e) {
+				const failed = t('himitsu', 'The result could not be exported.')
+				if (e?.response?.status === 404) {
+					// deleted meanwhile, or this account is no longer part of it
+					await this.showGone(failed)
+				} else {
+					showError(this.failure(await readBlobError(e), failed))
+				}
+			} finally {
+				this.exporting = false
+			}
 		},
 		async submitVote(payload) {
 			this.submitting = true
@@ -237,10 +407,23 @@ export default {
 				showSuccess(t('himitsu', 'Your vote was saved.'))
 				await this.load()
 			} catch (e) {
-				showError(apiError(e, t('himitsu', 'Your vote could not be saved.')))
+				if (e?.response?.status === 404) {
+					// the poll was deleted meanwhile, or this account is no longer part of it: no ballot to give here
+					await this.showGone(t('himitsu', 'Your vote could not be saved.'))
+					return
+				}
+				showError(this.failure(e, t('himitsu', 'Your vote could not be saved.')))
+				if (e?.response?.status === 403 && !this.noAccess) {
+					// no vote to give here any more (closed, voted elsewhere): show where the poll stands
+					await this.load(false, false, true)
+				}
 			} finally {
 				this.submitting = false
 			}
+		},
+		// Its creator always finds a poll that exists, so a 404 on closing or deleting means that it is gone.
+		deletedText() {
+			return t('himitsu', 'This poll was already deleted.')
 		},
 		async doClose() {
 			this.closing = true
@@ -250,10 +433,45 @@ export default {
 				showSuccess(t('himitsu', 'The poll was closed.'))
 				await this.load()
 			} catch (e) {
-				showError(apiError(e, t('himitsu', 'The poll could not be closed.')))
+				if (e?.response?.status === 404) {
+					await this.showGone(this.deletedText())
+					return
+				}
+				showError(this.failure(e, t('himitsu', 'The poll could not be closed.')))
 			} finally {
 				this.closing = false
 			}
+		},
+		// The dialog opens once it can say how many votes are lost, so no sentence in it changes afterwards.
+		async askDelete(event) {
+			const opener = event.currentTarget // empty after the first await
+			if (this.counting) {
+				return
+			}
+			if (this.poll.status === 'open') {
+				this.counting = true
+				try {
+					const { data } = await api.votesToLose(this.id)
+					this.votesToLose = data.votes
+				} catch (e) {
+					if (e?.response?.status === 404 && !this.left) {
+						await this.showGone(this.deletedText())
+						return
+					}
+					// offline, too slow or asked too often: deleting works all the same, the dialog then says "all votes"
+					this.votesToLose = null
+				} finally {
+					this.counting = false
+				}
+				if (this.noAccess) {
+					showError(t('himitsu', 'The poll could not be deleted.'))
+					return
+				}
+				if (this.left || !this.poll || this.dialogShown) {
+					return
+				}
+			}
+			this.openDialog('delete', { currentTarget: opener })
 		},
 		async doDelete() {
 			this.deleting = true
@@ -261,10 +479,14 @@ export default {
 				await api.remove(this.id)
 				this.hideDialog()
 				showSuccess(t('himitsu', 'The poll was deleted.'))
-				// Die Abstimmung existiert nicht mehr → zurück zur Übersicht.
+				// the poll is gone: back to the list
 				this.$router.push('/')
 			} catch (e) {
-				showError(apiError(e, t('himitsu', 'The poll could not be deleted.')))
+				if (e?.response?.status === 404) {
+					await this.showGone(this.deletedText())
+					return
+				}
+				showError(this.failure(e, t('himitsu', 'The poll could not be deleted.')))
 			} finally {
 				this.deleting = false
 			}
@@ -280,8 +502,8 @@ export default {
 	padding: 24px 16px 64px;
 }
 .sv-backbtn {
-	margin-bottom: 8px;
-	padding-left: 0;
+	--sv-b-margin: 0 0 8px;
+	--sv-b-pad: 8px 12px 8px 0;
 }
 .sv-head {
 	display: flex;
@@ -304,6 +526,17 @@ export default {
 	gap: 6px;
 	margin: 0 0 16px;
 }
+.sv-voters-line {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	margin: -8px 0 16px;
+	overflow-wrap: anywhere;
+}
+.sv-voters-line :deep(svg) {
+	flex: none;
+	margin-top: 2px;
+}
 .sv-panel {
 	border: 1px solid var(--sv-border);
 	border-radius: var(--sv-radius-lg, 12px);
@@ -311,13 +544,20 @@ export default {
 	padding: 20px;
 	margin-bottom: 16px;
 }
+.sv-notcast,
+.sv-until-end {
+	margin-bottom: 16px;
+}
 .sv-status-line {
 	margin: 0 0 12px;
 	font-weight: 500;
 }
 .sv-export {
-	display: inline-block;
-	margin-top: 16px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	margin-top: 8px;
 	font-size: 14px;
 	color: var(--sv-primary);
 	text-decoration: none;
@@ -356,21 +596,10 @@ export default {
 	justify-content: center;
 	padding: 64px 0;
 }
-.sv-confirm {
-	padding: 24px 28px 28px;
-}
-.sv-confirm__title {
-	margin: 0 0 12px;
-	font-size: 18px;
-	font-weight: 700;
-}
 .sv-confirm__text {
-	margin: 0 0 24px;
-	color: var(--sv-text);
+	margin: 0;
 }
-.sv-confirm__actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
+.sv-confirm__more {
+	margin: 12px 0 0;
 }
 </style>

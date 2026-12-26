@@ -6,6 +6,7 @@ namespace OCA\Himitsu\Tests\Unit\Service;
 
 use OCA\Himitsu\Service\AccessService;
 use OCP\IConfig;
+use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IUser;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -28,9 +29,18 @@ class AccessServiceTest extends TestCase {
             $this->values[$key] = $value;
         });
         $this->groups = $this->createMock(IGroupManager::class);
-        // admin is an admin; dave is in group "team"
-        $this->groups->method('isAdmin')->willReturnCallback(fn ($uid) => $uid === 'admin');
-        $this->groups->method('isInGroup')->willReturnCallback(fn ($uid, $gid) => $uid === 'dave' && $gid === 'team');
+        // admin is an admin, ldapadmin one that only a group backend names (not in the group); dave is in group "team"
+        $this->groups->method('isAdmin')->willReturnCallback(fn ($uid) => in_array($uid, ['admin', 'ldapadmin'], true));
+        $this->groups->method('isInGroup')->willReturnCallback(fn ($uid, $gid) => in_array($uid, ['dave', '4711'], true) && $gid === 'team');
+        $this->groups->method('get')->willReturnCallback(function (string $gid): ?IGroup {
+            $members = ['admin' => ['admin'], 'team' => ['dave', '4711']][$gid] ?? null;
+            if ($members === null) {
+                return null;
+            }
+            $group = $this->createMock(IGroup::class);
+            $group->method('getUsers')->willReturn(array_map(fn (string $uid) => $this->user($uid), $members));
+            return $group;
+        });
         $this->access = new AccessService($this->config, $this->groups);
     }
 
@@ -79,6 +89,23 @@ class AccessServiceTest extends TestCase {
         $this->assertFalse($this->access->isUserAllowed($this->user('Alice')));
     }
 
+    public function testTheListFollowsTheSameRuleAsTheSingleAccount(): void {
+        $uids = ['outsider', 'admin', '4711', 'alice', 'Alice', '815', 'dave', 'ldapadmin'];
+        $one = fn () => array_values(array_filter($uids, fn (string $uid) => $this->access->isUserAllowed($this->user($uid))));
+        $this->assertSame($uids, $this->access->filterAllowed($uids));
+        foreach ([
+            [['alice', '815'], ['team', 'gone'], ['admin', '4711', 'alice', '815', 'dave', 'ldapadmin']],
+            [['alice'], [], ['admin', 'alice', 'ldapadmin']],
+            [[], ['team'], ['admin', '4711', 'dave', 'ldapadmin']],
+            [[], [], ['admin', 'ldapadmin']],
+        ] as [$users, $groups, $expected]) {
+            $this->restrictTo($users, $groups);
+            $this->assertSame($expected, $this->access->filterAllowed($uids));
+            $this->assertSame($expected, $one());
+        }
+        $this->assertSame([], $this->access->filterAllowed([]));
+    }
+
     public function testRestrictionCanBeLiftedAgain(): void {
         $this->restrictTo([], []);
         $this->assertFalse($this->access->isUserAllowed($this->user('outsider')));
@@ -102,5 +129,14 @@ class AccessServiceTest extends TestCase {
         $this->assertSame([], $this->access->getAllowedGroups());
         $this->values['access_restricted'] = '1';
         $this->assertFalse($this->access->isUserAllowed($this->user('dave')));
+    }
+
+    public function testADeletedAccountLeavesTheAllowedAccounts(): void {
+        $this->restrictTo(['alice', '4711', 'bob'], []);
+        $this->access->removeUser('4711');
+        $this->assertSame(['alice', 'bob'], $this->access->getAllowedUsers());
+        $before = $this->values;
+        $this->access->removeUser('nobody');
+        $this->assertSame($before, $this->values);
     }
 }

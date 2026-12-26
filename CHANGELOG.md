@@ -2,17 +2,69 @@
 
 ## [Unreleased]
 
-- Behoben: Ein Titel oder eine Option, die mit `=`, `+`, `-` oder `@` beginnt, landete unverändert im Ergebnis-CSV (Download und Anhang der Ergebnis-Mail), sodass Excel oder LibreOffice sie beim Öffnen als Formel ausführten, etwa einen Link, der Daten nach außen schickt. Solche Zellen beginnen jetzt mit einem Apostroph und erscheinen als Text, wie im Export von Pulse.
+## [0.7.0] – 2026-12-26
 
-- Behoben: Eine Zweidrittelmehrheit galt erst über 67 % als angenommen, sodass genau zwei Drittel (2 von 3, 4 von 6 Stimmen) und sogar 67 von 100 Stimmen „nicht angenommen“ zeigten. Jetzt reichen mindestens zwei Drittel der abgegebenen Stimmen; auch die Ergebnisse bereits geschlossener Abstimmungen zeigen das, da sie beim Anzeigen neu ausgezählt werden. Der Assistent sagt „mindestens zwei Drittel“ statt „mindestens 67 %“.
+First release in the Nextcloud App Store, for Nextcloud 34 and 35.
 
-- App-Store-Vorbereitung: Der App-Store-Eintrag verlinkt das öffentliche Repo `hotochan123/nextcloud-himitsu` (Website, Fehlermeldungen, Quellcode) und zeigt vier Bilder (Liste, Stimmzettel, Ergebnis, Assistent im dunklen Design) aus `docs/screenshots/`, die der Browser-Testfall `storeshots` mit Wegwerf-Konten erzeugt. Neuer Factory-Check `store-archive` (`dev/store/check.sh`): stellt das Store-Archiv zusammen, signiert es mit einem Wegwerf-Zertifikat und lässt es von `occ integrity:check-app` prüfen, samt Gegenproben (veränderte und zusätzliche Datei, fremde Zertifikatskette). Release-Handbuch in `docs/RELEASE.md`.
-- Nextcloud 35: Himitsu läuft auf Nextcloud 34 und 35 (vorher 27–34; Versionen vor 34 werden nicht mehr unterstützt). Integrations- und Browser-E2E-Tests laufen zusätzlich auf Nextcloud 35.0.1 (Factory-Checks `integration-35`, `e2e-35`); die Circles-Anbindung nutzt nur noch die öffentliche Server-API.
-- Englisch und Deutsch: Himitsu zeigt alle Texte (Oberfläche, Admin-Seite, Fehlermeldungen, Benachrichtigungen, Ergebnis-Mail, CSV-Kopfzeilen und Dateinamen) in der Sprache des eigenen Nextcloud-Kontos; Englisch ist die Quellsprache, die bisherigen deutschen Texte sind die deutsche Übersetzung (auch für „Deutsch (Sie)“), jede andere Sprache sieht Englisch. Die Ergebnis-Mail beim Löschen kommt bei jeder Person in ihrer Sprache an. Beschreibung im App-Store-Eintrag auf Englisch und Deutsch. Die Browser-E2E-Tests laufen in beiden Sprachen.
-- Client auf Vue 3, @nextcloud/vue 9 und vue-router 4 umgestellt (vorher Vue 2.7, @nextcloud/vue 8, vue-router 3), Aussehen und Bedienung unverändert; Nextcloud-Komponenten werden einzeln eingebunden, die Skripte sind dadurch rund viermal kleiner (gzip ≈ 1,3 MB → ≈ 0,34 MB).
-- Browser-E2E-Tests `dev/e2e/run.sh` (Factory-Check `e2e`): Playwright (Chromium) legt in einem Wegwerf-Nextcloud 34 je Modus eine Abstimmung im Assistenten an, stimmt in allen sieben Modi ab und prüft Ergebnisse, verborgene Ergebnisse, Schließen, CSV-Export, Löschen, die Liste mit Filtern und Suche, die Zugriffseinschränkung der Admin-Seite und das Layout auf Laptop (1366×768), Tablet (820×1180) und Handy (390×844), hell und dunkel.
-- Behoben: Ein langes Wort in Titel oder Option (etwa ein zusammengesetztes Substantiv) brach nicht um und schob Stimmzettel, Ergebnis und Assistent auf dem Handy seitlich über den Bildschirmrand; die Konsent-Knöpfe liefen auf dem Handy über den Rand und brechen jetzt zwischen den Knöpfen um.
-- Integrationstest `dev/it/run.sh` (Factory-Check `integration`): ein Wegwerf-Nextcloud 34 auf SQLite, PostgreSQL, MariaDB und MySQL spielt Anlegen, Abstimmen, Ergebnis-Sperre, Schließen von Hand und per Hintergrundjob, CSV-Export, Löschen mit Ergebnis-Mail, Zugriffssperren, Rate-Limits und die Prüfung durch, dass `himitsu_votes` keine Nutzer-ID enthält.
-- Behoben: Die Ergebnis-Mail beim Löschen einer abgeschlossenen Abstimmung kam ohne Betreff an; sie heißt wieder „Ergebnis: <Titel> (Abstimmung wurde gelöscht)“.
-- PHP-Unit-Tests (PHPUnit 11 gegen die `nextcloud/ocp`-Stubs, Factory-Check `php-unit`) für die Auszählung aller sieben Modi, den anonymen Stimm-Token, die Zugriffsregeln (Admin-Einstellung, Wahlberechtigte, Ersteller:in, Außenstehende) und die Eingabegrenzen beim Anlegen; Dev-Abhängigkeiten über `composer.json`.
-- JS-Unit-Tests (`npm test`, node:test) für die Frist-Chips, den API-Client und die Regeln von Erstell-Assistent und Stimmzettel; die Client-Regeln liegen jetzt in `src/pollRules.js` und `src/apiClient.js`.
+### Added
+- Eligible voters can be any mix of your groups, teams and single accounts,
+  found with Nextcloud's own user search. "Me" puts yourself on the list.
+  Every account has one vote, even when it is in several of the groups.
+- English and German. Every text, notification, mail and CSV file follows the
+  language of the account; formal German is included.
+- Ranked choice says below each round which option leaves and why, also when a
+  tie was decided by an earlier round or by lot.
+- When an account is deleted, its open polls end and the voters are told.
+  Administrators can delete polls whose creator no longer exists.
+
+### Changed
+- Results and the CSV export are available only after a poll has ended, for
+  everyone including the creator. Interim results could give single votes away.
+- A poll is closed from the minute of its deadline and keeps its list of
+  eligible voters from then on: turnout no longer changes when people join or
+  leave a group later.
+- Consent and resistance poll start without a preset answer; you can vote once
+  you have answered every option. In ranked choice you move an option or confirm
+  that the order is right.
+- A resistance poll with the limit 0 now accepts only options without any
+  resistance; before, 0 or an empty field counted as 5. This also applies to
+  polls created earlier, so the verdict of an old poll can change.
+- When the minimum turnout is missed, the result is "Not valid" in every voting
+  method, without a winner.
+- Multiple choice shows how many participants chose each option ("8 of 10 ·
+  80 %") instead of the share of all ticks.
+- Page, mail, notification and CSV state a result in the same words and numbers.
+- The "New poll" wizard points out problems right at the field and asks before
+  a draft is dropped, also with the browser's back button.
+- Nextcloud versions before 34 are no longer supported.
+
+### Fixed
+- Ranked choice could name the wrong winner, because all options with the
+  fewest votes left at once. Now one leaves per round and its votes move on.
+- A tie or a poll without votes no longer has a winner. A two-thirds majority
+  passes at exactly two thirds. Minimum turnout and the limit of a resistance
+  poll are compared exactly, not rounded.
+- Polls for a Nextcloud team reach its members.
+- Disabled accounts and accounts without access to Himitsu no longer count as
+  eligible voters.
+- After jumping in the browser history from one poll to another, "Close" and
+  "Delete" act on the poll you see.
+- When loading or saving fails, Himitsu says so where it happened and offers
+  "Try again".
+- Multiple choice without a limit you set allows every option, and the wizard now
+  says so. Before, it showed a limit of 2 that did not apply.
+- Long texts, ballots and dialogs fit on phones and tablets, and everything can
+  be reached with the keyboard.
+
+### Security
+- The server checks every ballot. A crafted ballot could count one person
+  several times or break the result page.
+- Votes no longer carry the time they were cast, and their order in the
+  database is shuffled every few minutes, so they can no longer be matched with
+  the times in server logs. Existing votes are shuffled after the update. What
+  a server administrator could still find out is described in the README.
+- An error while voting no longer writes the account together with its ballot
+  to the Nextcloud log.
+- Accounts can no longer find out how many polls exist that are not theirs.
+- Titles and options that start with a formula character are neutralised in the
+  CSV export.

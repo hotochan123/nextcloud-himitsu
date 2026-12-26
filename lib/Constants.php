@@ -27,6 +27,15 @@ class Constants {
     // Quelle der Wahlberechtigten
     public const SOURCE_GROUP = 'group';
     public const SOURCE_CIRCLE = 'circle';
+    public const SOURCE_USER = 'user';       // ein einzelnes Konto (nur in himitsu_voters)
+    public const SOURCE_MIXED = 'mixed';     // source_type neuer Abstimmungen: Liste in himitsu_voters
+
+    // Wahlberechtigten-Liste: mind. 3 Personen (sonst bleibt die Wahl nicht geheim), max. 100 Einträge
+    public const MIN_ELIGIBLE_VOTERS = 3;
+    public const MAX_VOTER_ENTRIES = 100;
+
+    // Highest allowed average resistance * 10 when a resistance poll is created without one (5 of 10)
+    public const DEFAULT_RESISTANCE_THRESHOLD = 50;
 
     // Konsent-Antwortwerte
     public const CONSENT_YES = 'yes';

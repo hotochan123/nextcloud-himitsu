@@ -35,8 +35,8 @@ class Notifier implements INotifier {
         $params = $notification->getSubjectParameters();
         $title = (string)($params['title'] ?? '');
 
-        // Alle Benachrichtigungen verlinken auf die Detailseite — außer der
-        // Ergebnis-nach-Löschen-Hinweis: die Abstimmung existiert dann nicht mehr.
+        // Alle Benachrichtigungen verlinken auf die Detailseite — außer denen
+        // nach dem Löschen: die Abstimmung existiert dann nicht mehr.
         $linkToPoll = true;
 
         switch ($notification->getSubject()) {
@@ -49,12 +49,21 @@ class Notifier implements INotifier {
             case 'results_available':
                 $notification->setParsedSubject($l->t('Poll ended – result available: %s', [$title]));
                 break;
+            case 'ended_with_account':
+                $notification->setParsedSubject($l->t('Poll ended – result available: %s', [$title]));
+                $notification->setParsedMessage($l->t('The poll ended early because the account of its creator was deleted.'));
+                break;
             case 'results_distributed':
                 $notification->setParsedSubject($l->t('Result (poll deleted): %s', [$title]));
                 $messageParams = $notification->getMessageParameters();
                 if (isset($messageParams['summary'])) {
                     $notification->setParsedMessage((string)$messageParams['summary']);
                 }
+                $linkToPoll = false;
+                break;
+            case 'deleted_before_end':
+                $notification->setParsedSubject($l->t('Poll deleted before it ended: %s', [$title]));
+                $notification->setParsedMessage($l->t('There is no result. Any votes already cast were deleted with it.'));
                 $linkToPoll = false;
                 break;
             default:
@@ -66,8 +75,9 @@ class Notifier implements INotifier {
             $base = $this->urlGenerator->linkToRouteAbsolute('himitsu.page.index');
             $notification->setLink(rtrim($base, '/') . '/poll/' . $notification->getObjectId());
         }
+        // The black symbol: Nextcloud inverts notification icons in dark mode.
         $notification->setIcon(
-            $this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(Application::APP_ID, 'app.svg'))
+            $this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath(Application::APP_ID, 'app-dark.svg'))
         );
 
         return $notification;

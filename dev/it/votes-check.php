@@ -4,6 +4,7 @@
 //
 // Ballot secrecy check of the integration run, run inside the Nextcloud container from /var/www/html:
 //   php -- <expected vote rows> <user id or mail>... < votes-check.php
+// Checks columns, no user id in any field, the row count, needs_shuffle = 0 and random ids (>= 2^32).
 // Prints "VOTES-CHECK ok" or "VOTES-CHECK FAIL <reason>".
 declare(strict_types=1);
 
@@ -23,7 +24,7 @@ $conn = \OC::$server->get(\OC\DB\Connection::class);
 $table = \OC::$server->get(\OCP\IConfig::class)->getSystemValueString('dbtableprefix', 'oc_') . 'himitsu_votes';
 $columns = array_map('strtolower', array_keys($conn->createSchemaManager()->listTableColumns($table)));
 sort($columns);
-$want = ['created_at', 'id', 'payload', 'poll_id', 'token_hash'];
+$want = ['id', 'needs_shuffle', 'payload', 'poll_id', 'token_hash'];
 if ($columns !== $want) {
     echo 'VOTES-CHECK FAIL columns ' . implode(',', $columns) . "\n";
     exit(1);
@@ -35,6 +36,17 @@ $rows = $qb->select('*')->from('himitsu_votes')->executeQuery()->fetchAll();
 if (count($rows) !== $expected) {
     echo 'VOTES-CHECK FAIL rows ' . count($rows) . ' expected ' . $expected . "\n";
     exit(1);
+}
+foreach ($rows as $row) {
+    // job 701: a vote reveals neither when nor in which order it was cast
+    if ((int)$row['needs_shuffle'] !== 0) {
+        echo "VOTES-CHECK FAIL vote {$row['id']} still waits for the shuffle\n";
+        exit(1);
+    }
+    if ((int)$row['id'] < 4294967296 || (int)$row['id'] > 9007199254740991) {
+        echo "VOTES-CHECK FAIL vote id {$row['id']} is not a random id\n";
+        exit(1);
+    }
 }
 foreach ($rows as $row) {
     foreach ($row as $col => $value) {

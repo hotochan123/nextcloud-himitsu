@@ -10,7 +10,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { OUT, api, runLanguage, openApp } from '../lib/harness.mjs'
-import { openWizard, wizardStep1, wizardStep2, wizardStep3 } from '../lib/flows.mjs'
+import { discardWizard, openWizard, wizardStep1, wizardStep2, wizardStep3 } from '../lib/flows.mjs'
 
 const SHOTS = [['01-list', 'list'], ['02-create', 'create'], ['03-ballot', 'ballot'], ['04-results', 'results']]
 
@@ -50,8 +50,7 @@ export async function storeshots(world) {
 		await wizardStep2(page, wiz, ['Escape room', 'Cooking class', 'Bowling'])
 		await wizardStep3(page, wiz, 'ranked_choice', ['Escape room', 'Cooking class', 'Bowling'], false)
 		await shot(SHOTS[1][0])
-		await page.keyboard.press('Escape')
-		await wiz.waitFor({ state: 'detached' })
+		await discardWizard(page, wiz)
 
 		await openApp(page, '/poll/' + ballot.id)
 		await page.locator('.vote-form').waitFor()

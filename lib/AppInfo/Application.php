@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Himitsu\AppInfo;
 
+use OCA\Himitsu\Listener\AccountDeletionListener;
 use OCA\Himitsu\Notification\Notifier;
 use OCA\Himitsu\Service\AccessService;
 use OCP\AppFramework\App;
@@ -13,6 +14,8 @@ use OCP\AppFramework\Bootstrap\IRegistrationContext;
 use OCP\INavigationManager;
 use OCP\IURLGenerator;
 use OCP\IUserSession;
+use OCP\User\Events\BeforeUserDeletedEvent;
+use OCP\User\Events\UserDeletedEvent;
 
 class Application extends App implements IBootstrap {
     public const APP_ID = 'himitsu';
@@ -23,6 +26,8 @@ class Application extends App implements IBootstrap {
 
     public function register(IRegistrationContext $context): void {
         $context->registerNotifierService(Notifier::class);
+        $context->registerEventListener(BeforeUserDeletedEvent::class, AccountDeletionListener::class);
+        $context->registerEventListener(UserDeletedEvent::class, AccountDeletionListener::class);
     }
 
     public function boot(IBootContext $context): void {

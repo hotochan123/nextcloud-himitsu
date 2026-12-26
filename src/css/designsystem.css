@@ -1,43 +1,47 @@
 /* =========================================================================
-   Himitsu · Design-System (Foundation)
-   Aus docs/design/himitsu-designsystem.html destilliert.
-   - EIGENE, explizite Palette (sv-* Tokens) — exakt die AA-geprueften Werte
-     aus dem Design, NICHT aus dem NC-Theme abgeleitet. So sieht die App wie
-     der Entwurf aus und der Kontrast stimmt garantiert (Light + Dark).
-   - Dark: NC-„Standard"-Theme folgt (prefers-color-scheme: dark); zusaetzlich
-     die erzwungenen NC-Dark-Themes ([data-theme-dark*]).
-   - Alle Klassen mit sv- Praefix → global kollisionsfrei, auch in Teleports.
-   - Touch-Ziele >= 44px, Status nie allein ueber Farbe, reduced-motion beachtet.
+   Himitsu · design system (foundation)
+   Drawn from docs/design/himitsu-designsystem.html.
+   - A palette of its OWN (sv-* tokens): exactly the values of the design, checked
+     for AA, NOT derived from the Nextcloud theme. So the app looks like the
+     design, and the contrast is right in light and dark.
+   - Dark: Nextcloud's default theme follows prefers-color-scheme: dark; the dark
+     themes a user picks come on top ([data-theme-dark*]).
+   - Every class starts with sv-, so none clashes, not even in teleports.
+   - Touch targets >= 44px, status never by colour alone, reduced motion heeded.
    ========================================================================= */
 
 :root {
-	/* Native Controls (Datepicker-Dialog, Zahlenfeld, Dropdown, Range) folgen dem
-	   Theme — an denselben Bedingungen gekoppelt wie der Token-Wechsel unten. */
+	/* Native controls (date picker, number field, dropdown, range) follow the theme,
+	   under the same conditions as the tokens below. */
 	color-scheme: light;
-	/* ---- Neutrale Flaechen / Text / Rahmen (Design LIGHT) ---------------- */
+	/* ---- Neutral surfaces, text, borders (LIGHT) ------------------------- */
 	--sv-bg: #ffffff;
 	--sv-text: #1c1c1c;
-	--sv-muted: #666a70;          /* auf Weiss 5.0:1 */
+	--sv-muted: #666a70;          /* 5.0:1 on white */
 	--sv-hover: #f1f2f4;
-	--sv-surface: #ededf0;        /* zarte Fläche */
+	--sv-surface: #ededf0;        /* a soft surface */
 	--sv-surface-2: #dcdfe4;
 	--sv-border: #e2e4e8;
 	--sv-border-strong: #cfd3da;
+	--sv-btn-line: #838890;       /* border of a button, >= 3:1 on bg and hover */
+	--sv-seg-on-bg: #ffffff;      /* the pressed button of a .sv-seg; dark: line >= 3:1 on surface */
+	--sv-seg-on-line: transparent;
 
-	/* ---- Primaer / Marken-Akzent (Design LIGHT) ------------------------- */
-	--sv-primary: #0069a8;        /* Akzent-Text/Icon, AA */
-	--sv-primary-el: #0069a8;     /* Fuell-Primaer; Weiss darauf 5.3:1 */
+	/* ---- Primary, the accent (LIGHT) ------------------------------------ */
+	--sv-primary: #0069a8;        /* accent of text and icons, AA */
+	--sv-primary-el: #0069a8;     /* filled; white on it 5.3:1 */
 	--sv-primary-el-hover: #005688;
 	--sv-on-primary: #ffffff;
 	--sv-primary-tint: #e0eef7;
 
-	/* ---- Semantische Statusrollen (Design LIGHT, je -text AA auf -bg) ---- */
+	/* ---- Status (LIGHT, each -text AA on its -bg) ------------------------ */
 	--sv-ok-text: #1f7a34;   --sv-ok-bg: #e6f4ea;   --sv-ok-line: #8ecf9c;   --sv-ok-solid: #2e8b40;
 	--sv-warn-text: #8a5a00; --sv-warn-bg: #fdf2dd; --sv-warn-line: #e2b768; --sv-warn-solid: #c07d0a;
 	--sv-bad-text: #b52a20;  --sv-bad-bg: #fbe9e7;  --sv-bad-line: #e39b93;  --sv-bad-solid: #c8352b;
+	--sv-bad-solid-hover: #ad2a21; --sv-btn-bad-line: #c4574c;
 	--sv-info-text: #0069a8; --sv-info-bg: #e6f1f9; --sv-info-line: #9cc6e6;
 
-	/* ---- Radien / Schatten / Typo --------------------------------------- */
+	/* ---- Radii, shadows, type ------------------------------------------- */
 	--sv-radius: 8px;
 	--sv-radius-lg: 12px;
 	--sv-radius-pill: 999px;
@@ -52,19 +56,20 @@
 	--sv-fs-chip: 12px;
 }
 
-/* ---- Design DARK: einmal fuer „Standard folgt OS", einmal fuer erzwungenes
-   NC-Dark-Theme. Werte identisch (bewusste Duplizierung; CSS kennt kein Mixin). */
+/* ---- DARK: once for the default theme that follows the system, once for a dark
+   theme the user picked. The same values twice, as CSS knows no mixin. */
 @media (prefers-color-scheme: dark) {
 	:root {
 		color-scheme: dark;
 		--sv-bg: #181818; --sv-text: #e9e9ea; --sv-muted: #9ca0a6;
 		--sv-hover: #262626; --sv-surface: #202020; --sv-surface-2: #2c2c2c;
-		--sv-border: #333537; --sv-border-strong: #454749;
-		--sv-primary: #4db0ea; --sv-primary-el: #2277b8; --sv-primary-el-hover: #3187c9;
+		--sv-border: #333537; --sv-border-strong: #454749; --sv-btn-line: #74777b;
+		--sv-seg-on-bg: #383a3d; --sv-seg-on-line: #8a8d92;
+		--sv-primary: #4db0ea; --sv-primary-el: #2277b8; --sv-primary-el-hover: #1c669e;
 		--sv-on-primary: #ffffff; --sv-primary-tint: #16303f;
 		--sv-ok-text: #67d07d; --sv-ok-bg: #152a1b; --sv-ok-line: #2f6b3d; --sv-ok-solid: #3a9d4e;
 		--sv-warn-text: #e6b352; --sv-warn-bg: #2c2410; --sv-warn-line: #6b5824; --sv-warn-solid: #c9922a;
-		--sv-bad-text: #f0857b; --sv-bad-bg: #301715; --sv-bad-line: #7a3a34; --sv-bad-solid: #d1483d;
+		--sv-bad-text: #f0857b; --sv-bad-bg: #301715; --sv-bad-line: #7a3a34; --sv-bad-solid: #c93f34; --sv-bad-solid-hover: #b0352b; --sv-btn-bad-line: #b8605a;
 		--sv-info-text: #5cb4ec; --sv-info-bg: #12222e; --sv-info-line: #2c5876;
 		--sv-shadow: 0 2px 10px rgba(0, 0, 0, .5), 0 1px 2px rgba(0, 0, 0, .4);
 		--sv-shadow-lg: 0 16px 48px rgba(0, 0, 0, .6);
@@ -75,21 +80,22 @@ body[data-theme-dark], body[data-theme-dark-highcontrast] {
 	color-scheme: dark;
 	--sv-bg: #181818; --sv-text: #e9e9ea; --sv-muted: #9ca0a6;
 	--sv-hover: #262626; --sv-surface: #202020; --sv-surface-2: #2c2c2c;
-	--sv-border: #333537; --sv-border-strong: #454749;
-	--sv-primary: #4db0ea; --sv-primary-el: #2277b8; --sv-primary-el-hover: #3187c9;
+	--sv-border: #333537; --sv-border-strong: #454749; --sv-btn-line: #74777b;
+	--sv-seg-on-bg: #383a3d; --sv-seg-on-line: #8a8d92;
+	--sv-primary: #4db0ea; --sv-primary-el: #2277b8; --sv-primary-el-hover: #1c669e;
 	--sv-on-primary: #ffffff; --sv-primary-tint: #16303f;
 	--sv-ok-text: #67d07d; --sv-ok-bg: #152a1b; --sv-ok-line: #2f6b3d; --sv-ok-solid: #3a9d4e;
 	--sv-warn-text: #e6b352; --sv-warn-bg: #2c2410; --sv-warn-line: #6b5824; --sv-warn-solid: #c9922a;
-	--sv-bad-text: #f0857b; --sv-bad-bg: #301715; --sv-bad-line: #7a3a34; --sv-bad-solid: #d1483d;
+	--sv-bad-text: #f0857b; --sv-bad-bg: #301715; --sv-bad-line: #7a3a34; --sv-bad-solid: #c93f34; --sv-bad-solid-hover: #b0352b; --sv-btn-bad-line: #b8605a;
 	--sv-info-text: #5cb4ec; --sv-info-bg: #12222e; --sv-info-line: #2c5876;
 	--sv-shadow: 0 2px 10px rgba(0, 0, 0, .5), 0 1px 2px rgba(0, 0, 0, .4);
 	--sv-shadow-lg: 0 16px 48px rgba(0, 0, 0, .6);
 }
 
-/* ---- Icon-Sprite (unsichtbar, einmal in App.vue) ------------------------- */
+/* ---- Icon sprite (invisible, once in App.vue) ---------------------------- */
 .sv-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 
-/* ---- Icon-Basis (SvIcon rendert <svg class="sv-ico">) --------------------- */
+/* ---- Icons (SvIcon renders <svg class="sv-ico">) -------------------------- */
 .sv-ico {
 	display: inline-block;
 	width: 1em;
@@ -100,7 +106,7 @@ body[data-theme-dark], body[data-theme-dark-highcontrast] {
 	stroke: currentColor;
 }
 
-/* ---- Typo ---------------------------------------------------------------- */
+/* ---- Type ---------------------------------------------------------------- */
 .sv-t-page { font-size: var(--sv-fs-page); font-weight: 700; line-height: 1.25; margin: 0; }
 .sv-t-h2 { font-size: var(--sv-fs-h2); font-weight: 700; margin: 0; }
 .sv-t-h3 { font-size: var(--sv-fs-h3); font-weight: 600; margin: 0; }
@@ -108,7 +114,13 @@ body[data-theme-dark], body[data-theme-dark-highcontrast] {
 .sv-t-sm { font-size: var(--sv-fs-sm); color: var(--sv-muted); }
 .sv-num { font-family: var(--sv-mono); font-variant-numeric: tabular-nums; }
 
-/* ---- Chip / Badge — EINE Familie. Immer Icon+Text (Farbe nie allein). ---- */
+/* Small heading above a group in the create wizard */
+.sv-group-label {
+	font-family: var(--sv-mono); font-weight: 600; font-size: 11px; line-height: 1; letter-spacing: .1em;
+	text-transform: uppercase; color: var(--sv-muted); margin: 14px 0 6px;
+}
+
+/* ---- Chips and badges: ONE family. Always icon and text, never colour alone. */
 .sv-chip {
 	display: inline-flex; align-items: center; gap: 5px;
 	font: 600 var(--sv-fs-chip)/1 inherit;
@@ -123,46 +135,112 @@ body[data-theme-dark], body[data-theme-dark-highcontrast] {
 .sv-chip--bad { background: var(--sv-bad-bg); color: var(--sv-bad-text); border-color: var(--sv-bad-line); }
 .sv-chip--info { background: var(--sv-info-bg); color: var(--sv-info-text); border-color: var(--sv-info-line); }
 .sv-chip--accent { background: var(--sv-primary-tint); color: var(--sv-primary); border-color: transparent; }
-.sv-chip--lock { background: transparent; color: var(--sv-muted); border-color: var(--sv-border-strong); border-style: dashed; }
 .sv-chip--count { background: var(--sv-surface-2); color: var(--sv-muted); min-width: 22px; justify-content: center; padding: 3px 7px; }
 
-/* ---- Buttons — klare Hierarchie, alle >= 44px Touch ---------------------- */
-.sv-btn {
-	display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-	min-height: 44px; padding: 0 18px; border-radius: var(--sv-radius);
-	font: 600 14px inherit; cursor: pointer; border: 1px solid transparent;
-	transition: background .12s, border-color .12s; text-decoration: none;
+/* ---- Buttons: a clear hierarchy, all >= 44px for touch -------------------
+   Nextcloud styles every plain <button> (`button:not(.button-vue, [class^=vs__])…`, up to 0,4,1 with :hover, :focus,
+   :disabled) with its own colours, border, padding, margin and 34 px. One rule per button family therefore outranks
+   it in every state (`:not(#sv)` counts as an ID and always matches) and reads variables; variants, states and
+   components only set the variables. Never set these properties on a button directly: they would not win. */
+.sv-btn, .sv-iconbtn, .sv-seg button {
+	--sv-b-bg: transparent; --sv-b-fg: var(--sv-text); --sv-b-line: transparent; --sv-b-line-style: solid;
+	--sv-b-pad: 8px 18px; --sv-b-margin: 0; --sv-b-radius: var(--sv-radius); --sv-b-shadow: none;
+	display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+	transition: background .12s, border-color .12s;
 }
+.sv-btn:not(#sv), .sv-iconbtn:not(#sv), .sv-seg button:not(#sv) {
+	box-sizing: border-box; min-height: 44px; padding: var(--sv-b-pad); margin: var(--sv-b-margin);
+	background: var(--sv-b-bg); color: var(--sv-b-fg); border: 1px var(--sv-b-line-style) var(--sv-b-line);
+	border-radius: var(--sv-b-radius); box-shadow: var(--sv-b-shadow);
+}
+.sv-btn { gap: 8px; text-align: center; text-decoration: none; }
 .sv-btn svg { width: 18px; height: 18px; }
-.sv-btn--primary { background: var(--sv-primary-el); color: var(--sv-on-primary); box-shadow: var(--sv-shadow); }
-.sv-btn--primary:hover { background: var(--sv-primary-el-hover); }
-.sv-btn--secondary { background: var(--sv-bg); color: var(--sv-text); border-color: var(--sv-border-strong); }
-.sv-btn--secondary:hover { background: var(--sv-hover); }
-.sv-btn--tertiary { background: transparent; color: var(--sv-primary); padding: 0 12px; }
-.sv-btn--tertiary:hover { background: var(--sv-primary-tint); }
-.sv-btn--danger { background: transparent; color: var(--sv-bad-text); border-color: var(--sv-bad-line); }
-.sv-btn--danger:hover { background: var(--sv-bad-bg); }
-.sv-btn--danger-solid { background: var(--sv-bad-solid); color: #fff; }
-.sv-btn[disabled], .sv-btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; box-shadow: none; }
-.sv-btn--block { width: 100%; }
+.sv-btn--primary { --sv-b-bg: var(--sv-primary-el); --sv-b-fg: var(--sv-on-primary); --sv-b-shadow: var(--sv-shadow); }
+.sv-btn--primary:hover:not(:disabled) { --sv-b-bg: var(--sv-primary-el-hover); }
+.sv-btn--secondary { --sv-b-bg: var(--sv-bg); --sv-b-line: var(--sv-btn-line); }
+.sv-btn--secondary:hover:not(:disabled) { --sv-b-bg: var(--sv-hover); }
+.sv-btn--tertiary { --sv-b-fg: var(--sv-primary); --sv-b-pad: 8px 12px; }
+.sv-btn--tertiary:hover:not(:disabled) { --sv-b-bg: var(--sv-primary-tint); }
+.sv-btn--danger { --sv-b-fg: var(--sv-bad-text); --sv-b-line: var(--sv-btn-bad-line); }
+.sv-btn--danger:hover:not(:disabled) { --sv-b-bg: var(--sv-bad-bg); }
+.sv-btn--danger-solid { --sv-b-bg: var(--sv-bad-solid); --sv-b-fg: #fff; }
+.sv-btn--danger-solid:hover:not(:disabled) { --sv-b-bg: var(--sv-bad-solid-hover); }
+.sv-btn:not(#sv):disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
 .sv-btn:focus-visible { outline: 2px solid var(--sv-primary); outline-offset: 2px; }
 
-.sv-iconbtn {
-	display: inline-flex; align-items: center; justify-content: center;
-	min-width: 44px; min-height: 44px; border-radius: var(--sv-radius);
-	border: 1px solid var(--sv-border); background: var(--sv-bg);
-	color: var(--sv-text); cursor: pointer;
-}
-.sv-iconbtn:hover { background: var(--sv-hover); }
+.sv-iconbtn { --sv-b-bg: var(--sv-bg); --sv-b-line: var(--sv-btn-line); --sv-b-pad: 0; min-width: 44px; }
+.sv-iconbtn:hover:not(:disabled) { --sv-b-bg: var(--sv-hover); }
 .sv-iconbtn svg { width: 18px; height: 18px; }
-.sv-iconbtn[disabled] { opacity: .4; cursor: not-allowed; }
-.sv-iconbtn--plain { border: 0; background: transparent; }
+.sv-iconbtn:not(#sv):disabled { opacity: .4; cursor: not-allowed; }
+.sv-iconbtn--plain { --sv-b-bg: transparent; --sv-b-line: transparent; }
 .sv-iconbtn:focus-visible { outline: 2px solid var(--sv-primary); outline-offset: 2px; }
 
-/* ---- Notice — EIN Muster, 4 Toene. Icon + fette Zeile + Text. ------------ */
+/* Nextcloud's own components (modal with its close button, select, switch) take their height from this variable. */
+.sv-touch { --default-clickable-area: 44px; }
+/* The create wizard: what gets the focus scrolls clear of its sticky head (CreatePoll.vue). */
+.sv-wizard { --sv-create-head: 52px; }
+.sv-wizard .modal-container__content { scroll-padding-block: calc(var(--sv-create-head) + 8px) 8px; }
+
+/* A multi-select of groups and people (NcSelect inside .sv-touch): the field grows with its chips, however many (other
+   apps on the admin page load an older NcSelect stylesheet with `max-height: 100px`, and so does Nextcloud's core), and
+   never gets wider than its column. A long name wraps inside its chip and its row of the list instead of being cut
+   with …; the cross of a chip and each row are at least 44 px. The list hangs outside of .sv-picker, at the end of the
+   page, so its rows get their height from the own span inside them. */
+.sv-picker .nc-select.v-select.select { width: calc(100% - 2px); /* 1 px margin on both sides */ min-width: 0; max-width: 100%; }
+/* Room for the arrow alone: NcSelect keeps twice as much for a clear button a multi-select never shows. The spinner of a
+   running search takes the place of the arrow. */
+.sv-picker .nc-select.v-select.select.vs--multiple:has(.vs__clear) .vs__dropdown-toggle { padding-inline-end: calc(var(--default-clickable-area) + var(--default-grid-baseline)); }
+.sv-picker .nc-select.v-select.select.vs--loading .vs__open-indicator-button { display: none; }
+.sv-picker .nc-select.v-select.select .vs__dropdown-toggle { max-height: none; overflow: visible; }
+.sv-picker .nc-select.v-select.select .vs__selected-options { min-width: 0; }
+.sv-picker .nc-select.v-select.select .vs__selected { max-width: 100%; min-width: 0; height: auto; padding-inline-end: 0; white-space: normal; overflow-wrap: anywhere; }
+.sv-picker .vs__deselect:not(#sv) { display: inline-flex; align-items: center; justify-content: center; flex: none; align-self: stretch; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: 14px; }
+/* Inside the button: clear of the name beside it, of the next chip and of the field's edge. */
+.sv-picker .vs__deselect:not(#sv):focus-visible { outline: 2px solid var(--sv-primary); outline-offset: -6px; }
+/* The row one types in: never narrower than a name; next to a long chip it takes a row of its own, also while it is empty,
+   so nothing moves on the first letter. The toggle already leaves room for the arrow. */
+.sv-picker .nc-select.v-select.select.vs--multiple .vs__search { --input-padding-end: 4px; min-width: min(100%, 200px); scroll-margin-block: 12px; }
+/* Text left in the field without a pick: the field's name stays on the frame, as with an open list (values of NcSelect). */
+.sv-picker .nc-select.v-select.select.vs--multiple.vs--searching .select__label {
+	--input-label-font-size: var(--font-size-small, 13px);
+	top: calc(-1.5 * var(--input-label-font-size) / 2); transform: none; margin-inline: calc(var(--border-radius-element) - var(--default-grid-baseline));
+	padding-inline: var(--default-grid-baseline); border-radius: var(--default-grid-baseline) var(--default-grid-baseline) 0 0;
+	background-color: var(--color-main-background); font-size: var(--input-label-font-size); font-weight: 500; line-height: 1.5;
+}
+/* The list stands above the field (src/pickerList.js): the field keeps its lower edge. */
+.sv-picker .nc-select.v-select.select.vs--multiple.vs--open[data-list="top"] .vs__dropdown-toggle { border-block-end-color: var(--color-main-text); border-end-start-radius: var(--border-radius-element); border-end-end-radius: var(--border-radius-element); }
+/* The cursor, or a cross with the keyboard focus, is in the field and the list is closed: the frame of the open field, all around. */
+.sv-picker .nc-select.v-select.select.vs--multiple:not(.vs--open):has(.vs__search input:focus, .vs__deselect:focus-visible) .vs__dropdown-toggle { border-color: var(--color-main-text); box-shadow: none; }
+/* The field as a whole has the keyboard focus (after "Try again" went away): the frame keeps clear of the name on the
+   field's edge (4 px above the block) and of the text below it. It takes 10 px of the 14 px or more to the neighbours. */
+.sv-picker:focus-visible { outline: 2px solid var(--sv-primary); outline-offset: 8px; border-radius: var(--sv-radius); }
+.sv-picker__label { min-width: 0; padding-block: 4px; line-height: 20px; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+.sv-picker__option { display: flex; align-items: center; min-height: 30px; /* + 16 px padding of the row */ line-height: 20px; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+
+/* What a list without entries says; it hangs outside of .sv-picker, too. */
+.sv-picker__none { white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
+/* Below the entries found: more are still being loaded, or could not be. Always in view, and a marked entry stops above it.
+   On a narrow screen it has two lines of room from the start: the longer text of a failure then covers nobody. */
+.sv-picker__missing { position: sticky; bottom: -4px; /* over the padding of the list */ padding: 8px 20px; white-space: normal; line-height: 20px; color: var(--sv-muted); background: var(--color-main-background); }
+.vs__dropdown-menu:has(> .sv-picker__missing) { scroll-padding-bottom: 40px; }
+@media (max-width: 520px) {
+	.sv-picker__missing { display: flex; align-items: center; min-height: 56px; box-sizing: border-box; }
+	.vs__dropdown-menu:has(> .sv-picker__missing) { scroll-padding-bottom: 60px; }
+}
+
+/* The spinner in a button or chip */
+.sv-spin { transform-origin: center; animation: sv-spin .9s linear infinite; }
+@keyframes sv-spin { to { transform: rotate(360deg); } }
+
+/* ---- Notice: ONE pattern, 4 tones. Icon, bold line, text. ---------------- */
 .sv-notice { display: flex; gap: 12px; padding: 12px 14px; border-radius: var(--sv-radius); border: 1px solid; font-size: var(--sv-fs-body); color: var(--sv-text); }
 .sv-notice .sv-ico { width: 20px; height: 20px; margin-top: 1px; }
 .sv-notice b { display: block; margin-bottom: 2px; }
+.sv-limit-rule { display: block; margin-top: 2px; }
+/* The headings and the notice the keyboard focus moves to when what had it is gone */
+:is(.sv-t-page, .sv-results-title, .sv-until-end)[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+:is(.sv-t-page, .sv-results-title, .sv-until-end)[tabindex="-1"]:focus-visible { outline: 2px solid var(--sv-primary); outline-offset: 3px; }
+:is(.sv-t-page, .sv-results-title)[tabindex="-1"]:focus-visible { border-radius: 4px; }
 .sv-notice--info { background: var(--sv-info-bg); border-color: var(--sv-info-line); }
 .sv-notice--info .sv-ico { color: var(--sv-info-text); }
 .sv-notice--warn { background: var(--sv-warn-bg); border-color: var(--sv-warn-line); }
@@ -172,7 +250,7 @@ body[data-theme-dark], body[data-theme-dark-highcontrast] {
 .sv-notice--neutral { background: var(--sv-surface); border-color: var(--sv-border); }
 .sv-notice--neutral .sv-ico { color: var(--sv-muted); }
 
-/* ---- Felder — einheitlicher Look (auch fuer Datum & Select) -------------- */
+/* ---- Fields: one look, also for date and select -------------------------- */
 .sv-field { display: block; margin-bottom: 14px; }
 .sv-field > label { display: block; font-size: var(--sv-fs-sm); font-weight: 600; margin-bottom: 5px; color: var(--sv-text); }
 .sv-input, .sv-select {
@@ -184,26 +262,55 @@ body[data-theme-dark], body[data-theme-dark-highcontrast] {
 textarea.sv-input { padding: 10px 12px; min-height: 80px; resize: vertical; }
 .sv-input:focus, .sv-select:focus { outline: 2px solid var(--sv-primary); outline-offset: 1px; border-color: var(--sv-primary); }
 .sv-select-wrap { position: relative; }
-.sv-select-wrap > .sv-ico { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; pointer-events: none; color: var(--sv-muted); }
 .sv-hint { font-size: 12px; color: var(--sv-muted); margin-top: 5px; }
 .sv-hint--warn { color: var(--sv-warn-text); }
+/* A field that says below it what is wrong with it */
+.sv-input[aria-invalid="true"]:not(#sv):not(:focus) { border-color: var(--sv-warn-text); }
+.sv-picker--bad .nc-select.v-select.select:not(.vs--open) .vs__dropdown-toggle { border-color: var(--sv-warn-text); }
+/* A failed people search stands above the entries, though it is the last child (SearchFailed.vue). The list hangs in <body>. */
+.vs__dropdown-menu:has(> .sv-voters__failed) { display: flex; flex-direction: column; }
+.vs__dropdown-menu:has(> .sv-voters__failed) > * { flex: none; }
+.vs__dropdown-menu > .sv-voters__failed { order: -1; }
 
-/* ---- Dialog — EIN Muster; Buttons stapeln auf schmalem Screen ------------ */
+/* ---- Dialog: ONE pattern; the buttons stack on a narrow screen ----------- */
 .sv-dialog { background: var(--sv-bg); color: var(--sv-text); border-radius: var(--sv-radius-lg); box-shadow: var(--sv-shadow-lg); border: 1px solid var(--sv-border); padding: 22px; max-width: 420px; }
-.sv-dialog__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
-.sv-dialog__title { font-size: 18px; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; }
+/* Never taller than its overlay (a flex box of definite height; Nextcloud's content area can be the frame of a fixed
+   overlay, so the window height alone is not the limit) nor the window: head and actions stay, the middle scrolls.
+   dvh after vh: browsers that know it leave out the phone's address bar. */
+.sv-dialog { position: relative; box-sizing: border-box; width: 100%; display: flex; flex-direction: column; min-height: 0; max-height: min(100%, calc(100vh - 32px)); max-height: min(100%, calc(100dvh - 32px)); }
+.sv-dialog__head, .sv-dialog__actions { flex: none; }
+.sv-dialog__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* The close button and the first line of the title share one middle: 12 + 44 / 2 = 22 (padding of the box) + 24 / 2. */
+.sv-dialog__close { position: absolute; top: 12px; inset-inline-end: 12px; }
+.sv-dialog__head { margin-bottom: 12px; padding-inline-end: 42px; }
+.sv-dialog__title { font-size: 18px; line-height: 24px; font-weight: 700; margin: 0; display: flex; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
+.sv-dialog__title .sv-ico { margin-top: 3px; }
 .sv-dialog__body { font-size: 14px; color: var(--sv-text); }
-.sv-dialog__summary { margin: 12px 0; padding: 10px 12px; background: var(--sv-surface); border: 1px solid var(--sv-border); border-radius: var(--sv-radius); font-size: 13px; }
-.sv-dialog__summary dt { font-weight: 600; }
+.sv-dialog__summary { margin: 12px 0 0; padding: 10px 12px; background: var(--sv-surface); border: 1px solid var(--sv-border); border-radius: var(--sv-radius); font-size: 13px; }
+/* Nextcloud's apps.css styles every dt/dd (inline-block, 12px padding, a 130px right-aligned dt): reset them here. */
+.sv-dialog__summary dt, .sv-dialog__summary dd { display: block; width: auto; padding: 0; margin: 0; text-align: start; white-space: normal; }
+.sv-dialog__summary dt { font-weight: 700; margin-bottom: 4px; }
 .sv-dialog__summary dd { margin: 0 0 4px; }
+.sv-dialog__summary dd:last-child { margin-bottom: 0; }
 .sv-dialog__actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
 .sv-dialog__actions .sv-btn { flex: 0 1 auto; }
+/* --stack: labels too long to stand side by side in a small dialog ("Send result and delete" in German) */
+.sv-dialog__actions--stack { flex-direction: column-reverse; }
+.sv-dialog__actions--stack .sv-btn { width: 100%; }
 @media (max-width: 480px) {
 	.sv-dialog__actions { flex-direction: column-reverse; }
 	.sv-dialog__actions .sv-btn { width: 100%; }
 }
+/* No room for head, actions (one below the other on a narrow screen) and a line of text between them: the whole box scrolls. */
+@media (max-height: 240px), (max-width: 480px) and (max-height: 280px) {
+	.sv-dialog { overflow-y: auto; }
+	.sv-dialog__scroll { flex: none; overflow-y: visible; }
+}
+/* SmallDialog.vue: the same box in an NcModal, which would fill a phone's window. Its container only holds the box. */
+.sv-small-dialog.modal-mask .modal-wrapper--small > .modal-container { position: relative; top: auto; width: min(420px, 100% - 32px); max-width: none; height: auto; max-height: calc(100% - 32px); overflow: visible; background: none; border-radius: var(--sv-radius-lg); box-shadow: none; }
+.sv-small-dialog.modal-mask .modal-wrapper--small > .modal-container > .modal-container__content { display: flex; flex-direction: column; min-height: 0; overflow: visible; }
 
-/* ---- Karte (Listenzeile) ------------------------------------------------- */
+/* ---- Card (a row of the list) -------------------------------------------- */
 .sv-vote-card { display: block; text-decoration: none; color: inherit; background: var(--sv-bg); border: 1px solid var(--sv-border); border-radius: var(--sv-radius-lg); padding: 14px 16px; transition: border-color .12s, background .12s; }
 .sv-vote-card:hover { background: var(--sv-hover); border-color: var(--sv-border-strong); }
 .sv-vote-card:focus-visible { outline: 2px solid var(--sv-primary); outline-offset: 2px; }
@@ -212,57 +319,79 @@ textarea.sv-input { padding: 10px 12px; min-height: 80px; resize: vertical; }
 
 /* Titles and option texts are typed by people: a long word (German compounds) breaks instead of pushing the
    page sideways on a phone. Only typed text: fixed labels (chips, badges, percentages, buttons) stay whole. */
-.sv-head__title, .sv-desc, .sv-vc-title, .sv-lbl, .sv-br-name, .sv-so-name, .sv-consent-field legend,
+.sv-head__title, .sv-desc, .sv-pv-desc, .sv-vc-title, .sv-lbl, .sv-br-name, .sv-so-name, .sv-consent-field legend,
 .sv-consent-head .sv-t-h3, .sv-pv-title, .sv-pv-lbl, .sv-pv-sname, .sv-pv-oname, .sv-summary dd,
-.sv-dialog__summary dd, .sv-verdict { overflow-wrap: anywhere; min-width: 0; }
-.sv-chip, .sv-win-badge, .sv-br-pct { white-space: nowrap; flex-shrink: 0; overflow-wrap: normal; }
+.sv-dialog__summary dd, .sv-verdict, .sv-round__out { overflow-wrap: anywhere; min-width: 0; }
+/* The title of a poll and the option texts of the ballots, the confirm summary, the wizard's preview and summary and the results first break between syllables with a hyphen, in the
+   account's language (lang on the title, .vote-form, .results-view and .sv-create); only a word that still does not fit breaks hard (overflow-wrap). */
+.sv-head__title, .sv-lbl, .sv-so-name, .sv-consent-field legend, .sv-dialog__summary dd, .sv-br-text, .sv-consent-head .sv-t-h3, .sv-verdict, .sv-round__out,
+.sv-pv-title, .sv-pv-lbl, .sv-pv-sname, .sv-pv-oname, .sv-summary dd { -webkit-hyphens: auto; hyphens: auto; }
+.sv-chip, .sv-win-badge, .sv-br-pct, .sv-dialog__summary .sv-num { white-space: nowrap; flex-shrink: 0; overflow-wrap: normal; }
 
-/* ---- Option-Zeile (Wahlformular / Ergebnis) ------------------------------ */
+/* ---- Row of an option (ballot, results) ---------------------------------- */
 .sv-opt { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--sv-border); border-radius: var(--sv-radius); background: var(--sv-bg); min-height: 52px; }
 .sv-opt + .sv-opt { margin-top: 8px; }
 .sv-opt input[type=radio], .sv-opt input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--sv-primary-el); flex: none; }
 .sv-opt.is-disabled { opacity: .6; }
 .sv-opt .sv-lbl { flex: 1; font-size: 14px; color: var(--sv-text); }
 
-/* ---- Slider (Widerstand) ------------------------------------------------- */
+/* ---- Slider (resistance) ------------------------------------------------- */
 .sv-slider-opt { padding: 12px 14px; border: 1px solid var(--sv-border); border-radius: var(--sv-radius); background: var(--sv-bg); }
 .sv-slider-opt + .sv-slider-opt { margin-top: 8px; }
 .sv-slider-opt .sv-so-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
 .sv-slider-opt .sv-so-name { font-size: 14px; font-weight: 600; color: var(--sv-text); }
-.sv-slider-opt .sv-so-val { font: 600 13px var(--sv-mono); color: var(--sv-primary); background: var(--sv-primary-tint); border-radius: var(--sv-radius-pill); padding: 3px 9px; }
-.sv-range { width: 100%; accent-color: var(--sv-primary-el); height: 28px; }
+.sv-slider-opt .sv-so-val { font: 600 13px var(--sv-mono); color: var(--sv-primary); background: var(--sv-primary-tint); border-radius: var(--sv-radius-pill); padding: 3px 9px; box-sizing: border-box; min-width: calc(7ch + 18px); text-align: center; white-space: nowrap; flex-shrink: 0; }
+.sv-range { width: 100%; accent-color: var(--sv-primary-el); height: 44px; touch-action: pan-y pinch-zoom; }
+/* A slider without a value: only the outline of its track, no thumb that would look like a 0 and no fill that would look like a 10 (ballot and wizard preview) */
+.sv-range.is-open, .sv-pv-range { -webkit-appearance: none; appearance: none; background: transparent; }
+.sv-range.is-open::-webkit-slider-runnable-track, .sv-pv-range::-webkit-slider-runnable-track { box-sizing: border-box; height: 8px; border: 1px solid var(--sv-muted); border-radius: 4px; background: transparent; }
+.sv-range.is-open::-moz-range-track, .sv-pv-range::-moz-range-track { box-sizing: border-box; height: 8px; border: 1px solid var(--sv-muted); border-radius: 4px; background: transparent; }
+.sv-range.is-open::-webkit-slider-thumb, .sv-pv-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -5px; background: transparent; border: 0; box-shadow: none; }
+.sv-range.is-open::-moz-range-thumb, .sv-pv-range::-moz-range-thumb { width: 16px; height: 16px; background: transparent; border: 0; box-shadow: none; }
 .sv-ticks { display: flex; justify-content: space-between; font: 11px var(--sv-mono); color: var(--sv-muted); margin-top: -2px; }
 .sv-legend { font-size: 12px; color: var(--sv-muted); margin-top: 6px; }
 
-/* ---- Segmented (Konsent / Filter) ---------------------------------------- */
+/* ---- Segmented buttons (consent, filter) --------------------------------- */
 .sv-seg { display: inline-flex; background: var(--sv-surface); border: 1px solid var(--sv-border); border-radius: var(--sv-radius); padding: 3px; gap: 3px; }
-.sv-seg button { min-height: 38px; border: 0; background: transparent; color: var(--sv-muted); font: 600 13px inherit; padding: 0 12px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.sv-seg button { --sv-b-fg: var(--sv-muted); --sv-b-pad: 0 12px; --sv-b-radius: 6px; gap: 6px; }
+.sv-seg button:hover { --sv-b-bg: var(--sv-surface-2); --sv-b-fg: var(--sv-text); }
 .sv-seg button svg { width: 14px; height: 14px; }
-.sv-seg button[aria-pressed="true"] { background: var(--sv-bg); color: var(--sv-text); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
-.sv-seg button.sv-k-ok[aria-pressed="true"] { color: var(--sv-ok-text); }
-.sv-seg button.sv-k-warn[aria-pressed="true"] { color: var(--sv-warn-text); }
-.sv-seg button.sv-k-bad[aria-pressed="true"] { color: var(--sv-bad-text); }
+.sv-seg button[aria-pressed="true"] { --sv-b-bg: var(--sv-seg-on-bg); --sv-b-line: var(--sv-seg-on-line); --sv-b-fg: var(--sv-text); --sv-b-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.sv-seg button.sv-k-ok[aria-pressed="true"] { --sv-b-fg: var(--sv-ok-text); }
+.sv-seg button.sv-k-warn[aria-pressed="true"] { --sv-b-fg: var(--sv-warn-text); }
+.sv-seg button.sv-k-bad[aria-pressed="true"] { --sv-b-fg: var(--sv-bad-text); }
 .sv-seg button:focus-visible { outline: 2px solid var(--sv-primary); outline-offset: 1px; }
 .sv-filterbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .sv-filterbar .sv-search { position: relative; flex: 1; min-width: 180px; }
-.sv-filterbar .sv-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--sv-muted); }
-.sv-filterbar .sv-search input { padding-left: 36px; }
+.sv-filterbar .sv-search > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--sv-muted); }
+.sv-filterbar .sv-search input { padding-left: 36px; padding-right: 48px; /* the clear button */ }
+.sv-search__clear { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
 @media (max-width: 520px) { .sv-seg--filter { width: 100%; overflow-x: auto; } }
 
-/* ---- Ergebnis-Balken ----------------------------------------------------- */
+/* ---- Bars of the results ------------------------------------------------- */
 .sv-bar-row { margin: 10px 0; }
 .sv-bar-row .sv-br-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
-.sv-bar-row .sv-br-name { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 7px; color: var(--sv-text); }
+/* The badge (winner, tied, most votes) stands beside a name that fits on one line with it, else below the name. */
+.sv-bar-row .sv-br-name { font-size: 14px; font-weight: 600; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; color: var(--sv-text); }
+.sv-bar-row .sv-br-text { min-width: 0; }
+/* The winner's check mark: level with the first line, further lines start under the text. */
+.sv-bar-row .sv-br-text.has-ico { position: relative; padding-left: calc(1em + 7px); }
+.sv-bar-row .sv-br-text .sv-win-ico { position: absolute; left: 0; top: calc((1lh - 1em) / 2); }
 .sv-bar-row .sv-br-pct { font: 600 13px var(--sv-mono); color: var(--sv-muted); }
 .sv-track { height: 14px; border-radius: var(--sv-radius-pill); background: var(--sv-surface-2); overflow: hidden; }
 .sv-fill { height: 100%; border-radius: var(--sv-radius-pill); background: var(--sv-primary-el); }
 .sv-bar-row.is-win .sv-fill { background: var(--sv-ok-solid); }
 .sv-bar-row.is-win .sv-br-pct { color: var(--sv-ok-text); }
+/* "171 of 200 · 85.5 %" is long, so on a phone the figures go below the name too. */
+@media (max-width: 520px) {
+	.sv-bar-row--share .sv-br-head { flex-direction: column; align-items: flex-start; gap: 3px; }
+}
 .sv-win-badge { display: inline-flex; align-items: center; gap: 5px; font: 600 12px inherit; color: var(--sv-ok-text); background: var(--sv-ok-bg); border: 1px solid var(--sv-ok-line); border-radius: var(--sv-radius-pill); padding: 3px 9px; }
 .sv-win-badge svg { width: 13px; height: 13px; }
-/* Konsent-Segmentbalken */
+/* The bar of a consent, in segments */
 .sv-kbar { display: flex; height: 16px; border-radius: var(--sv-radius-pill); overflow: hidden; border: 1px solid var(--sv-border); }
-.sv-kbar span { display: block; }
+/* each part grows by its count, so together they always fill the bar */
+.sv-kbar span { display: block; flex: 0 1 0; }
 .sv-kbar .sv-s-ok { background: var(--sv-ok-solid); }
 .sv-kbar .sv-s-warn { background: var(--sv-warn-solid); }
 .sv-kbar .sv-s-bad { background: var(--sv-bad-solid); }
@@ -277,6 +406,6 @@ textarea.sv-input { padding: 10px 12px; min-height: 80px; resize: vertical; }
 .sv-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-	.sv-btn, .sv-vote-card, .sv-iconbtn { transition: none; }
-	.sv-sk { animation: none; }
+	.sv-btn, .sv-vote-card, .sv-iconbtn, .sv-seg button { transition: none; }
+	.sv-sk, .sv-spin { animation: none; }
 }

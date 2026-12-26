@@ -158,6 +158,8 @@ setup() {
 	occ config:system:set mail_from_address --value=himitsu >/dev/null
 	occ config:system:set mail_domain --value=example.test >/dev/null
 	install_app
+	# shipped with the image; the team scenarios need it
+	occ app:enable circles >/dev/null
 	add_user owner team
 	add_user voter1 team
 	add_user voter2 team

@@ -3,7 +3,9 @@
 //
 // Case list: the poll list as creator (sections, chips, filters, search, a card opens its poll), as voter
 // ("Offen für dich", then "Abgestimmt" after a vote) and as outsider (sees none of the run's polls). Laptop
-// for the creator, a tablet with touch for the voter.
+// for the creator, a tablet with touch for the voter. A search that finds only closed polls unfolds them at once and
+// leaves the remembered fold alone (phone, dark); Himitsu's symbol in the notification list is the black one, which
+// Nextcloud inverts in dark mode.
 
 import { api, expect, expectEqual, openApp, press, tr, until } from '../lib/harness.mjs'
 import { modeLabel } from '../lib/flows.mjs'
@@ -63,6 +65,60 @@ export async function list(world) {
 	await api('e2e-voter', 'POST', `/polls/${a.id}/vote`, { payload: { optionId: a.options[0].id } })
 	await openApp(voter, '/')
 	await until(async () => { const t = await card.innerText(); return t.includes(tr('Voted')) && !t.includes(tr('Open for you')) }, 'after the vote the card shows "Abgestimmt"')
+
+	// a search that finds only closed polls
+	const done = await world.poll(owner, { title: `E2E Liste Vorbei ${RUN}`, mode: 'simple_majority', options: ['Ja', 'Nein'] })
+	await api(owner, 'POST', `/polls/${done.id}/close`)
+	const phone = await world.page('e2e-voter', 'phone', 'dark')
+	await openApp(phone, '/')
+	const closed = phone.locator('details.sv-collapse')
+	const search = phone.getByRole('textbox', { name: tr('Search polls') })
+	const isOpen = () => closed.evaluate((d) => d.open)
+	const doneCard = closed.locator('.sv-vote-card', { hasText: done.title })
+	await closed.waitFor()
+	expect(!await isOpen(), '"Closed polls" is unfolded at the start')
+	await search.fill(`vorbei ${RUN}`)
+	await doneCard.waitFor()
+	const box = await doneCard.boundingBox()
+	expect(box.y > 0 && box.y + box.height <= 844, 'the closed match is not in view at once', box)
+	expect(!(await phone.locator('.sv-page').innerText()).includes(tr('No open polls.')), 'the search still says "No open polls."')
+	expectEqual(await phone.locator('.sv-section:not(.sv-collapse)').count(), 0, 'a section "Open" without a match')
+	// folding it by hand holds until the search changes
+	await press(phone, closed.locator('summary'))
+	await until(async () => !(await isOpen()), 'folded by hand during the search')
+	await phone.waitForTimeout(300)
+	expect(!await isOpen(), 'the section unfolds again by itself')
+	await search.fill(`Vorbei ${RUN}`)
+	await doneCard.waitFor()
+	// a match among the open polls: "Open" is back, the closed ones are folded as before
+	await search.fill('Liste')
+	await phone.locator('.sv-section:not(.sv-collapse) .sv-vote-card', { hasText: a.title }).waitFor()
+	expect(!await isOpen(), 'a search with open matches unfolds "Closed polls"')
+	await search.fill(`gibt es nicht ${RUN}`)
+	await phone.getByText(tr('No matching polls.'), { exact: true }).waitFor()
+	await search.fill('')
+	await phone.locator('.sv-section:not(.sv-collapse) .sv-vote-card').first().waitFor()
+	expect(!await isOpen(), 'the section stays unfolded after the search')
+	await openApp(phone, '/')
+	await closed.waitFor()
+	expect(!await isOpen(), 'the search was remembered as a wish to unfold "Closed polls"')
+	await press(phone, closed.locator('summary'))
+	await doneCard.waitFor()
+	await openApp(phone, '/')
+	await closed.waitFor()
+	expect(await isOpen(), 'unfolding by hand is no longer remembered')
+
+	// the notification of a new poll, light and dark
+	for (const scheme of ['light', 'dark']) {
+		const bell = await world.page('e2e-voter', 'laptop', scheme, `bell-${scheme}`)
+		await openApp(bell, '/')
+		await bell.locator('#header .notifications button, #header #notifications button').first().click()
+		const icon = bell.locator('.notification', { hasText: a.title }).locator('img.notification-icon')
+		await icon.waitFor()
+		const look = await icon.evaluate((i) => ({ src: i.src, loaded: i.naturalWidth > 0, filter: getComputedStyle(i).filter }))
+		expect(look.src.includes('/himitsu/img/app-dark.svg') && look.loaded, `bell ${scheme}: not the black symbol`, look)
+		expectEqual(look.filter, scheme === 'dark' ? 'invert(1)' : 'none', `bell ${scheme}: Nextcloud's filter`)
+	}
 
 	// the outsider sees none of them
 	const outsider = await world.page('e2e-outsider', 'laptop', 'light')

@@ -7,7 +7,8 @@ namespace OCA\Himitsu\Tests\Unit;
 use OCP\IL10N;
 
 /**
- * IL10N without a server: English (no table) or German (the table of l10n/de.json), replacing
+ * IL10N without a server: English (no table), German (the table of l10n/de.json, "Deutsch (Du)") or formal
+ * German (l10n/de_DE.json, "Deutsch (Förmlich: Sie)"), replacing
  * placeholders the way Nextcloud's L10NString does (%n first, then vsprintf).
  */
 class FakeL10n implements IL10N {
@@ -23,8 +24,16 @@ class FakeL10n implements IL10N {
     }
 
     public static function german(): self {
-        $bundle = json_decode((string)file_get_contents(__DIR__ . '/../../l10n/de.json'), true, 512, JSON_THROW_ON_ERROR);
-        return new self($bundle['translations'], 'de');
+        return self::fromFile('de');
+    }
+
+    public static function germanFormal(): self {
+        return self::fromFile('de_DE');
+    }
+
+    private static function fromFile(string $language): self {
+        $bundle = json_decode((string)file_get_contents(__DIR__ . '/../../l10n/' . $language . '.json'), true, 512, JSON_THROW_ON_ERROR);
+        return new self($bundle['translations'], $language);
     }
 
     public function t(string $text, $parameters = []): string {

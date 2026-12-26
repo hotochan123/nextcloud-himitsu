@@ -61,5 +61,5 @@ Out of scope:
 - the limits [`docs/SECURITY-MODEL.md`](docs/SECURITY-MODEL.md) and
   [`docs/ADMIN.md`](docs/ADMIN.md#known-limits) document as known, for example
   that server administrators with the database and the instance secret can
-  de-anonymise votes, or that small groups reveal votes through the totals;
+  tie votes to people, or that small groups reveal votes through the totals;
 - the tools under `dev/` and `tests/`, which are not part of a release.

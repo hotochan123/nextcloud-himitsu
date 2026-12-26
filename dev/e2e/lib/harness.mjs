@@ -16,7 +16,7 @@ export const ADMIN_PASS = process.env.HIMITSU_E2E_ADMIN_PASS || ''
 export const OUT = process.env.HIMITSU_E2E_OUT || '/tmp/himitsu-e2e'
 export const SELFTEST = process.env.HIMITSU_E2E_SELFTEST || ''
 // The app's page as Nextcloud links it: without index.php when the web server rewrites (the client's router
-// takes its base from generateUrl, so the page must be opened the same way). Set by detectPageBase().
+// takes its base from the opened path, so both forms work; the case urls opens both). Set by detectPageBase().
 export let APP = URL_BASE + '/index.php/apps/himitsu'
 export const API = URL_BASE + '/index.php/apps/himitsu/api/1.0'
 export const ADMIN_PAGE = URL_BASE + '/index.php/settings/admin/additional'
@@ -25,6 +25,11 @@ export const DEVICES = {
 	laptop: { viewport: { width: 1366, height: 768 } },
 	tablet: { viewport: { width: 820, height: 1180 }, hasTouch: true },
 	phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 },
+	// only for the case reach: a phone held sideways, and a laptop at browser zoom 200 % (large text)
+	phoneLandscape: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 },
+	// only for the case voterField: a tablet held sideways
+	tabletLandscape: { viewport: { width: 1232, height: 800 }, hasTouch: true },
+	laptop200: { viewport: { width: 683, height: 384 }, deviceScaleFactor: 2 },
 }
 
 // The test accounts: uid -> groups. TEAM is the group the polls are for.
@@ -32,6 +37,7 @@ export const TEAM = 'e2e-team'
 export const ACCOUNTS = {
 	'e2e-owner': [TEAM],
 	'e2e-voter': [TEAM],
+	'e2e-voter2': [TEAM], // a poll needs 3 eligible voters
 	'e2e-outsider': ['e2e-other'],
 }
 const PASS = randomBytes(15).toString('base64').replace(/[/+=]/g, 'x') + 'aA1!'
@@ -96,8 +102,8 @@ export async function api(uid, method, path, body) {
 	return r.data
 }
 
-const ocs = (path) => URL_BASE + '/ocs/v2.php/cloud' + path + (path.includes('?') ? '&' : '?') + 'format=json'
-const ocsCode = (r) => r.data?.ocs?.meta?.statuscode
+export const ocs = (path) => URL_BASE + '/ocs/v2.php/cloud' + path + (path.includes('?') ? '&' : '?') + 'format=json'
+export const ocsCode = (r) => r.data?.ocs?.meta?.statuscode
 
 /** Pretty URLs: an anonymous GET of /apps/himitsu/ reaches Nextcloud (401 or a redirect) instead of a 404. */
 export async function detectPageBase() {
@@ -126,12 +132,32 @@ export async function provision() {
 	}
 }
 
-// ---- language of a run -----------------------------------------------------------------------------------
-// e2e.mjs runs every case once per language (HIMITSU_E2E_LANGS, default "en,de"). The cases name visible texts by
-// their English source text through tr() / trn(); in the German pass these give the text of l10n/de.json, so a
-// German text the app does not ship fails the case. Placeholders: {name} as in the client, %s / %1$s / %% as in PHP.
+/**
+ * The app's limit on creating polls (30 per hour and account) has to be off, or a run ends with 429 somewhere in
+ * the middle. 31 requests without a title: each counts for the limit and none makes a poll.
+ */
+export async function expectNoCreateLimit() {
+	for (let i = 1; i <= 31; i++) {
+		const r = await request(ADMIN, 'POST', API + '/polls', { title: '', description: '', mode: 'simple_majority', options: [] })
+		expect(r.status !== 429, `the rate limit on creating polls is on (request ${i} got 429); turn it off: `
+			+ 'occ config:system:set ratelimit.protection.enabled --value=false --type=boolean')
+		expect(r.status === 400, `a poll without a title: HTTP ${r.status} instead of 400`, r.text.slice(0, 200))
+	}
+}
 
-const GERMAN = JSON.parse(readFileSync(process.env.HIMITSU_E2E_L10N || new URL('../../../l10n/de.json', import.meta.url), 'utf8')).translations
+/** Puts an account into a group or takes it out (a case that takes it out puts it back). */
+export async function setMember(uid, group, member) {
+	const r = await request(ADMIN, member ? 'POST' : 'DELETE', ocs('/users/' + uid + '/groups'), { groupid: group }, true)
+	expect(ocsCode(r) === 200, `${uid} could not ${member ? 'join' : 'leave'} ${group}`, r.text.slice(0, 200))
+}
+
+// ---- language of a run -----------------------------------------------------------------------------------
+// e2e.mjs runs every case once per language (HIMITSU_E2E_LANGS, default "en,de,de_DE"). The cases name visible
+// texts by their English source text through tr() / trn(); in a German pass these give the text of l10n/<lang>.json
+// (de = "Deutsch (Du)", de_DE = "Deutsch (Förmlich: Sie)"), so a German text the app does not ship fails the case. Placeholders: {name} as in the client, %s / %1$s / %% as in PHP.
+
+const L10N_DIR = process.env.HIMITSU_E2E_L10N || new URL('../../../l10n', import.meta.url).pathname
+const TABLES = Object.fromEntries(['de', 'de_DE'].map((lang) => [lang, JSON.parse(readFileSync(`${L10N_DIR}/${lang}.json`, 'utf8')).translations]))
 
 export let LANG = 'en'
 
@@ -147,16 +173,16 @@ function fill(text, vars = {}, count) {
 /** The text of an English source text in the language of the run. */
 export function tr(source, vars) {
 	if (LANG === 'en') return fill(source, vars)
-	const de = GERMAN[source]
-	if (typeof de !== 'string') throw new Error(`no German text for "${source}" in l10n/de.json`)
+	const de = TABLES[LANG][source]
+	if (typeof de !== 'string') throw new Error(`no German text for "${source}" in l10n/${LANG}.json`)
 	return fill(de, vars)
 }
 
 /** The plural text of an English source text in the language of the run. */
 export function trn(singular, plural, count, vars) {
 	if (LANG === 'en') return fill(count === 1 ? singular : plural, vars, count)
-	const de = GERMAN[`_${singular}_::_${plural}_`]
-	if (!Array.isArray(de)) throw new Error(`no German plural for "${singular}" in l10n/de.json`)
+	const de = TABLES[LANG][`_${singular}_::_${plural}_`]
+	if (!Array.isArray(de)) throw new Error(`no German plural for "${singular}" in l10n/${LANG}.json`)
 	return fill(de[count === 1 ? 0 : 1], vars, count)
 }
 
@@ -169,9 +195,9 @@ export async function useLanguage(lang) {
 	}
 }
 
-const browserLocale = () => (LANG === 'de' ? 'de-DE' : 'en-US')
+const browserLocale = () => (LANG === 'en' ? 'en-US' : 'de-DE')
 
-/** The language of the run (en, de). */
+/** The language of the run (en, de, de_DE). */
 export const runLanguage = () => LANG
 
 /** Turns the admin's access restriction off (also after a red admin case). */
@@ -282,7 +308,6 @@ export class World {
 			maxSelections: 0,
 			quorumPercent: 0,
 			closesAt: 0,
-			hideResults: false,
 			...fields,
 		})
 		const id = created.id ?? created.poll?.id
@@ -426,6 +451,36 @@ export async function expectLayout(page, root, what) {
 		await sleep(200)
 	}
 	expect(f.length === 0, `${page.e2eLabel} ${what}: runs past the screen or breaks a label inside a word`, f)
+	const small = await targetFindings(page, root)
+	expect(small.length === 0, `${page.e2eLabel} ${what}: a control is smaller than 44 px`, small)
+}
+
+/*
+ * Touch targets: every visible control of Himitsu inside `root` is at least 44 px high, a square one (icon button,
+ * wizard step, a dialog's X) also 44 px wide, on every device (Nextcloud's own button rule of 34 px must not win).
+ * The rows and chip crosses of the group and people pickers count too, not the arrow of their field (the whole field
+ * opens the list). Returns findings
+ * "<control> <w>×<h>".
+ */
+const TARGETS = ['.sv-btn', '.sv-iconbtn', '.sv-seg button', '.sv-step', '.sv-range', '.sv-export', '.sv-input', '.sv-opt', '.sv-mode-card',
+	'.sv-collapse__summary', '.sv-vote-card', '.sv-touch .vs__dropdown-toggle', '.sv-touch .vs__deselect', '.vs__dropdown-option', '.sv-touch .checkbox-radio-switch__content', '.modal-container__close'].join(', ')
+export async function targetFindings(page, root) {
+	return page.evaluate(({ root, targets }) => {
+		const top = document.querySelector(root)
+		if (!top) return [`no ${root}`]
+		const out = []
+		for (const el of top.querySelectorAll(targets)) {
+			const r = el.getBoundingClientRect()
+			const cs = getComputedStyle(el)
+			if (r.width <= 1 || r.height <= 1 || cs.visibility === 'hidden' || cs.display === 'none') continue
+			const square = el.matches('.sv-iconbtn, .sv-step, .modal-container__close, .vs__deselect')
+			if (r.height < 43.5 || (square && r.width < 43.5)) {
+				const label = (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)
+				out.push(`${el.tagName.toLowerCase()}.${el.classList[0] || ''} "${label}" ${Math.round(r.width)}×${Math.round(r.height)}`)
+			}
+		}
+		return out
+	}, { root, targets: TARGETS })
 }
 
 /** Relative luminance of the first opaque background behind `selector` (body as the last resort). */

@@ -4,12 +4,10 @@
 
 <script>
 /**
- * Ein einzelnes Icon aus dem Himitsu-Sprite (siehe SvIconSprite.vue).
- * Verwendung: <SvIcon name="lock" />  ·  im Notice: <SvIcon name="info" extra-class="sv-ico" />
- * Größe steuert das Kontext-CSS (.sv-chip svg, .sv-btn svg, .sv-notice .sv-ico …);
- * ohne Kontext greift die 1em-Basis aus designsystem.css.
- * Icons sind dekorativ (aria-hidden) — sie begleiten immer Text; die
- * Bedeutung trägt der Text bzw. das aria-label des umgebenden Buttons.
+ * One icon of Himitsu's sprite (SvIconSprite.vue).
+ * Use: <SvIcon name="lock" />, in a notice <SvIcon name="info" extra-class="sv-ico" />
+ * What it stands in sets its size (.sv-chip svg, .sv-btn svg, .sv-notice .sv-ico …), else the 1em of designsystem.css.
+ * Icons are decoration (aria-hidden): the text beside them, or the aria-label of their button, says what is meant.
  */
 export default {
 	name: 'SvIcon',

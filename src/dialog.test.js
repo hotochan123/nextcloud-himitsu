@@ -2,11 +2,41 @@ import { test, mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { dialogMixin, MODAL_LEAVE_MS } from './dialog.js'
 
-function vm() {
+function element() {
+	return { isConnected: true, focused: 0, focus() { this.focused++ } }
+}
+
+/** The mixin on a plain object; the page's focus is on `active`. */
+function vm(active = element()) {
+	globalThis.document = { activeElement: active }
 	const v = { ...dialogMixin.data() }
 	for (const [k, f] of Object.entries(dialogMixin.methods)) v[k] = f.bind(v)
+	v.$nextTick = (f) => f()
 	return v
 }
+
+test('the button of the click gets the focus back, once the dialog hides', () => {
+	const page = element(), button = element()
+	const v = vm(page)
+	v.openDialog('close', { currentTarget: button })
+	dialogMixin.watch.dialogShown.call(v, true)
+	assert.deepEqual([page.focused, button.focused], [0, 0])
+	v.hideDialog()
+	dialogMixin.watch.dialogShown.call(v, false)
+	assert.deepEqual([page.focused, button.focused], [0, 1])
+})
+
+test('without a click what had the focus gets it back, unless it is gone', () => {
+	const field = element()
+	const v = vm(field)
+	v.openDialog('discard')
+	globalThis.document.activeElement = element()
+	v.returnFocus()
+	assert.equal(field.focused, 1)
+	field.isConnected = false
+	v.returnFocus()
+	assert.equal(field.focused, 1)
+})
 
 test('openDialog mounts and shows the named dialog', () => {
 	const v = vm()

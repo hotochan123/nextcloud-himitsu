@@ -6,22 +6,22 @@
     <summary>Secret team polls with several voting methods</summary>
     <summary lang="de">Geheime Team-Abstimmungen mit mehreren Abstimmungsmodi</summary>
     <description><![CDATA[
-Creates secret polls for Nextcloud groups or Circles with several methods:
+Creates secret polls for Nextcloud groups or teams with several methods:
 simple majority, absolute majority, two-thirds majority, resistance poll
 (systemic consensing), consent, multiple choice and ranked choice (instant runoff).
-Votes are stored under a pseudonym (a token instead of the user id), so neither the
+Votes are stored pseudonymously (a token instead of the user id), so neither the
 creator nor other participants can tie a person's individual votes to them.
 The limits of this protection (among them server administration) are documented in the README.
     ]]></description>
     <description lang="de"><![CDATA[
-Erstellt geheime Abstimmungen für Nextcloud-Gruppen oder Circles mit verschiedenen Modi:
+Erstellt geheime Abstimmungen für Nextcloud-Gruppen oder Teams mit verschiedenen Modi:
 einfache Mehrheit, absolute Mehrheit, Zweidrittelmehrheit, Widerstandsabfrage
 (systemisches Konsensieren), Konsent, Mehrfachauswahl und Rangfolge (Instant-Runoff).
 Stimmen werden pseudonymisiert (Token statt Nutzer-ID) gespeichert, sodass weder die
 Ersteller:in noch andere Teilnehmende einzelne Stimmen einer Person zuordnen können.
 Die Grenzen dieses Schutzes (u. a. Server-Administration) sind in der README dokumentiert.
     ]]></description>
-    <version>0.6.1</version>
+    <version>0.7.0</version>
     <licence>agpl</licence>
     <author mail="minh.toaster@gmail.com">hotochan123</author>
     <namespace>Himitsu</namespace>
